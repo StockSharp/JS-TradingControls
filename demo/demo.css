@@ -262,6 +262,28 @@ body {
    Groups with real multiple tabs keep the dropdown. */
 .dock-host .dv-single-tab .dv-tabs-overflow-dropdown-root { display: none; }
 
+/* Keep the full pair visible in the docked book, including on phones.
+   The spread is also shown next to the mid price. */
+.dock-host .dv-single-tab:has(.ob-symbol-label) { container: book-tab / inline-size; }
+.terminal-tab-actions .ob-symbol-label { display: inline-block; white-space: nowrap; }
+@container book-tab (max-width: 490px) {
+    .terminal-tab-actions .spread-label { display: none; }
+}
+@container book-tab (max-width: 410px) {
+    .terminal-tab { gap: 3px; padding-inline: 5px; }
+    .terminal-tab-actions { gap: 2px; }
+}
+@media (min-width: 769px) and (min-height: 501px) {
+    @container book-tab (max-width: 380px) {
+        .terminal-tab-title { display: none; }
+    }
+}
+@container book-tab (max-width: 300px) {
+    .terminal-tab-actions button { min-width: 18px; padding-inline: 1px; }
+    .terminal-tab-actions .bi { font-size: 11px; }
+    .terminal-tab { gap: 2px; padding-inline: 2px; }
+}
+
 /* The lifted watchlist search row loses its in-panel band look inside a tab. */
 .terminal-tab-actions .watchlist-search-row {
     margin: 0;

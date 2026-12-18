@@ -11,9 +11,9 @@ import type { TradeRow } from '../src/trading-data.js';
 installFakeDom();
 
 const TAPE: TradeRow[] = [
-    { id: 3, symbol: 'BTC@IMEX', side: 'Buy', price: 68420.5, quantity: 0.25, time: '2026-04-30T12:00:03Z' },
-    { id: 2, symbol: 'BTC@IMEX', side: 'Sell', price: 68410.0, quantity: 0.1, time: '2026-04-30T12:00:02Z' },
-    { id: 1, symbol: 'BTC@IMEX', side: 0, price: 68400.0, quantity: 1.5, time: '2026-04-30T12:00:01Z' },
+    { id: 3, symbol: 'BTC/USDT@SS', side: 'Buy', price: 68420.5, quantity: 0.25, time: '2026-04-30T12:00:03Z' },
+    { id: 2, symbol: 'BTC/USDT@SS', side: 'Sell', price: 68410.0, quantity: 0.1, time: '2026-04-30T12:00:02Z' },
+    { id: 1, symbol: 'BTC/USDT@SS', side: 0, price: 68400.0, quantity: 1.5, time: '2026-04-30T12:00:01Z' },
 ];
 
 interface Subscription {
@@ -172,10 +172,10 @@ describe('TradeFeedWidget: the tape', () => {
 
     it('flashes exactly the print that just landed — the grid marks it, nobody hand-patches', () => {
         const { widget, root } = tradeFeedPanel();
-        widget.setActiveSymbol('BTC@IMEX');
+        widget.setActiveSymbol('BTC/USDT@SS');
         widget.setTrades(TAPE);
 
-        widget.addTrade({ symbol: 'BTC@IMEX', side: 'Buy', price: 68500, quantity: 2, time: '2026-04-30T12:00:04Z' });
+        widget.addTrade({ symbol: 'BTC/USDT@SS', side: 'Buy', price: 68500, quantity: 2, time: '2026-04-30T12:00:04Z' });
 
         assert.equal(rows(root).length, 4);
         assert.deepStrictEqual(rows(root).map(r => r.classList.contains('flash-new')), [true, false, false, false]);
@@ -183,12 +183,12 @@ describe('TradeFeedWidget: the tape', () => {
 
     it('replaces the tape without flashing — a new instrument is history, not news', () => {
         const { widget, root } = tradeFeedPanel();
-        widget.setActiveSymbol('BTC@IMEX');
+        widget.setActiveSymbol('BTC/USDT@SS');
         widget.setTrades(TAPE);
 
         widget.setTrades([
-            { symbol: 'ETH@IMEX', side: 'Buy', price: 3500, quantity: 1, time: '2026-04-30T12:01:00Z' },
-            { symbol: 'ETH@IMEX', side: 'Sell', price: 3499, quantity: 2, time: '2026-04-30T12:01:01Z' },
+            { symbol: 'ETH/USDT@SS', side: 'Buy', price: 3500, quantity: 1, time: '2026-04-30T12:01:00Z' },
+            { symbol: 'ETH/USDT@SS', side: 'Sell', price: 3499, quantity: 2, time: '2026-04-30T12:01:01Z' },
         ]);
 
         assert.equal(rows(root).length, 2);
@@ -197,21 +197,21 @@ describe('TradeFeedWidget: the tape', () => {
 
     it('marks a print well above the recent average', () => {
         const { widget, root } = tradeFeedPanel();
-        widget.setActiveSymbol('BTC@IMEX');
-        widget.setTrades([{ symbol: 'BTC@IMEX', side: 'Buy', price: 100, quantity: 1, time: '2026-04-30T12:00:01Z' }]);
-        widget.addTrade({ symbol: 'BTC@IMEX', side: 'Buy', price: 100, quantity: 50, time: '2026-04-30T12:00:02Z' });
+        widget.setActiveSymbol('BTC/USDT@SS');
+        widget.setTrades([{ symbol: 'BTC/USDT@SS', side: 'Buy', price: 100, quantity: 1, time: '2026-04-30T12:00:01Z' }]);
+        widget.addTrade({ symbol: 'BTC/USDT@SS', side: 'Buy', price: 100, quantity: 50, time: '2026-04-30T12:00:02Z' });
         assert.equal(rows(root)[0]!.classList.contains('large-trade'), true);
         assert.equal(rows(root)[1]!.classList.contains('large-trade'), false);
     });
 
     it('ignores a print for a symbol it does not watch, and keeps the list capped', () => {
         const { widget, root } = tradeFeedPanel();
-        widget.setActiveSymbol('BTC@IMEX');
-        widget.addTrade({ symbol: 'ETH@IMEX', side: 'Buy', price: 3500, quantity: 1, time: '2026-04-30T12:00:01Z' });
+        widget.setActiveSymbol('BTC/USDT@SS');
+        widget.addTrade({ symbol: 'ETH/USDT@SS', side: 'Buy', price: 3500, quantity: 1, time: '2026-04-30T12:00:01Z' });
         assert.equal(rows(root).length, 0, 'a host fans every tick to every feed; each one decides');
 
         for (let i = 0; i < TradeFeedWidget.MAX_ROWS + 10; i++)
-            widget.addTrade({ symbol: 'BTC@IMEX', side: 'Buy', price: 100 + i, quantity: 1, time: '2026-04-30T12:00:01Z' });
+            widget.addTrade({ symbol: 'BTC/USDT@SS', side: 'Buy', price: 100 + i, quantity: 1, time: '2026-04-30T12:00:01Z' });
         assert.equal(rows(root).length, TradeFeedWidget.MAX_ROWS);
         assert.equal(widget.trades.length, TradeFeedWidget.MAX_ROWS);
     });
@@ -220,59 +220,59 @@ describe('TradeFeedWidget: the tape', () => {
 describe('TradeFeedWidget: pinned extras', () => {
     it('subscribes a pinned instrument to the tape and nothing heavier', async () => {
         const { widget, root, subscriptions, host } = tradeFeedPanel();
-        widget.setActiveSymbol('BTC@IMEX');
-        await widget.addExtraSymbol('eth@imex');
+        widget.setActiveSymbol('BTC/USDT@SS');
+        await widget.addExtraSymbol('eth/usdt@ss');
 
-        assert.deepStrictEqual(subscriptions, [{ op: 'add', symbol: 'ETH@IMEX', level: 'tape' }]);
-        assert.deepStrictEqual(widget.getExtraSymbols(), ['ETH@IMEX']);
+        assert.deepStrictEqual(subscriptions, [{ op: 'add', symbol: 'ETH/USDT@SS', level: 'tape' }]);
+        assert.deepStrictEqual(widget.getExtraSymbols(), ['ETH/USDT@SS']);
         assert.equal(root.querySelector('.tf-extras')!.getAttribute('hidden'), null);
         assert.deepStrictEqual(
-            root.querySelectorAll('.tf-extra-sym').map(s => s.textContent), ['ETH@IMEX']);
+            root.querySelectorAll('.tf-extra-sym').map(s => s.textContent), ['ETH/USDT@SS']);
         // Pinning is worth remembering, and worth writing out now.
-        assert.deepStrictEqual(host.calls.persisted, [{ extras: ['ETH@IMEX'] }]);
+        assert.deepStrictEqual(host.calls.persisted, [{ extras: ['ETH/USDT@SS'] }]);
         assert.equal(host.calls.saved, 1);
     });
 
     it('shows a symbol column once a second instrument is in the feed', async () => {
         const { widget, root } = tradeFeedPanel();
-        widget.setActiveSymbol('BTC@IMEX');
-        await widget.addExtraSymbol('ETH@IMEX');
+        widget.setActiveSymbol('BTC/USDT@SS');
+        await widget.addExtraSymbol('ETH/USDT@SS');
         widget.setTrades(TAPE);
 
         assert.deepStrictEqual(cells(rows(root)[0]!), ['time', 'symbol', 'price', 'quantity', 'side']);
-        assert.equal(cell(rows(root)[0]!, 'symbol').textContent, 'BTC@IMEX');
+        assert.equal(cell(rows(root)[0]!, 'symbol').textContent, 'BTC/USDT@SS');
     });
 
     it('unpins from the chip, dropping the subscription and the prints with it', async () => {
         const { widget, root, subscriptions } = tradeFeedPanel();
-        widget.setActiveSymbol('BTC@IMEX');
-        await widget.addExtraSymbol('ETH@IMEX');
-        widget.setTrades([...TAPE, { symbol: 'ETH@IMEX', side: 'Buy', price: 3500, quantity: 1, time: '2026-04-30T12:00:00Z' }]);
+        widget.setActiveSymbol('BTC/USDT@SS');
+        await widget.addExtraSymbol('ETH/USDT@SS');
+        widget.setTrades([...TAPE, { symbol: 'ETH/USDT@SS', side: 'Buy', price: 3500, quantity: 1, time: '2026-04-30T12:00:00Z' }]);
         subscriptions.length = 0;
 
         click(button(root, '.tf-extra-rm'));
         await Promise.resolve();
 
-        assert.deepStrictEqual(subscriptions, [{ op: 'remove', symbol: 'ETH@IMEX', level: 'tape' }]);
+        assert.deepStrictEqual(subscriptions, [{ op: 'remove', symbol: 'ETH/USDT@SS', level: 'tape' }]);
         assert.deepStrictEqual(widget.getExtraSymbols(), []);
         assert.equal(root.querySelector('.tf-extras')!.getAttribute('hidden'), '');
-        assert.equal(widget.trades.some(t => t.symbol === 'ETH@IMEX'), false);
+        assert.equal(widget.trades.some(t => t.symbol === 'ETH/USDT@SS'), false);
     });
 
     it('resubscribes what it was persisted with, so a reload streams what it shows', () => {
-        const { widget, subscriptions } = tradeFeedPanel({ extras: ['ETH@IMEX', 'SOL@IMEX'] });
+        const { widget, subscriptions } = tradeFeedPanel({ extras: ['ETH/USDT@SS', 'SOL/USDT@SS'] });
         assert.deepStrictEqual(subscriptions, [
-            { op: 'add', symbol: 'ETH@IMEX', level: 'tape' },
-            { op: 'add', symbol: 'SOL@IMEX', level: 'tape' },
+            { op: 'add', symbol: 'ETH/USDT@SS', level: 'tape' },
+            { op: 'add', symbol: 'SOL/USDT@SS', level: 'tape' },
         ]);
-        assert.deepStrictEqual(widget.getExtraSymbols(), ['ETH@IMEX', 'SOL@IMEX']);
+        assert.deepStrictEqual(widget.getExtraSymbols(), ['ETH/USDT@SS', 'SOL/USDT@SS']);
     });
 
     it('releases every subscription when it goes away', () => {
-        const { widget, subscriptions } = tradeFeedPanel({ extras: ['ETH@IMEX'] });
+        const { widget, subscriptions } = tradeFeedPanel({ extras: ['ETH/USDT@SS'] });
         subscriptions.length = 0;
         widget.dispose();
-        assert.deepStrictEqual(subscriptions, [{ op: 'remove', symbol: 'ETH@IMEX', level: 'tape' }]);
+        assert.deepStrictEqual(subscriptions, [{ op: 'remove', symbol: 'ETH/USDT@SS', level: 'tape' }]);
         assert.equal(resizeObservers.at(-1)!.disconnected, true);
     });
 });
@@ -298,13 +298,13 @@ describe('TradeFeedWidget: the two tabs', () => {
         host.trading.portfolioId = () => 7;
         host.trading.api.getExecutions = (portfolioId, symbol, limit) => {
             asked.push([portfolioId, symbol, limit]);
-            return Promise.resolve([{ symbol: 'BTC@IMEX', side: 'Sell', price: 68000, quantity: 0.5, executedAt: '2026-04-30T11:00:00Z' }]);
+            return Promise.resolve([{ symbol: 'BTC/USDT@SS', side: 'Sell', price: 68000, quantity: 0.5, executedAt: '2026-04-30T11:00:00Z' }]);
         };
-        widget.setActiveSymbol('BTC@IMEX');
+        widget.setActiveSymbol('BTC/USDT@SS');
 
-        await widget.loadMyTrades(7, 'BTC@IMEX');
+        await widget.loadMyTrades(7, 'BTC/USDT@SS');
 
-        assert.deepStrictEqual(asked, [[7, 'BTC@IMEX', TradeFeedWidget.MAX_ROWS]]);
+        assert.deepStrictEqual(asked, [[7, 'BTC/USDT@SS', TradeFeedWidget.MAX_ROWS]]);
         const myRows = root.querySelector('.tf-my tbody')!.childNodes as FakeElement[];
         assert.equal(myRows.length, 1);
         assert.equal(myRows[0]!.classList.contains('side-sell'), true);
@@ -316,7 +316,7 @@ describe('TradeFeedWidget: the two tabs', () => {
         assert.equal(root.querySelector('.tf-my .grid-empty')!.textContent, 'No trades yet');
 
         host.trading.api.getExecutions = () => Promise.reject(new Error('history is down'));
-        await widget.loadMyTrades(7, 'BTC@IMEX');
+        await widget.loadMyTrades(7, 'BTC/USDT@SS');
         assert.match(host.calls.logged[0]!, /TradeFeedWidget: failed to load own trades: .*history is down/);
         assert.equal(root.querySelector('.tf-my .grid-empty')!.textContent, 'No trades yet');
     });
@@ -356,7 +356,7 @@ describe('TradeFeedWidget: the bubble chart', () => {
 
     it('paints every print in the palette the HOST answered with', () => {
         const { widget, root } = tradeFeedPanel();
-        widget.setActiveSymbol('BTC@IMEX');
+        widget.setActiveSymbol('BTC/USDT@SS');
         widget.setTrades(TAPE);
         showBubbles(root);
 
@@ -374,22 +374,22 @@ describe('TradeFeedWidget: the bubble chart', () => {
 
     it('labels a lane per pinned symbol and draws none when the feed follows one', async () => {
         const { widget, root } = tradeFeedPanel();
-        widget.setActiveSymbol('BTC@IMEX');
+        widget.setActiveSymbol('BTC/USDT@SS');
         widget.setTrades(TAPE);
         showBubbles(root);
         const single = context(widget).opsOf('fillText').map(c => c.text);
-        assert.equal(single.includes('BTC@IMEX'), false, 'naming the only lane says nothing');
+        assert.equal(single.includes('BTC/USDT@SS'), false, 'naming the only lane says nothing');
 
-        await widget.addExtraSymbol('ETH@IMEX');
-        widget.addTrade({ symbol: 'ETH@IMEX', side: 'Buy', price: 3500, quantity: 1, time: '2026-04-30T12:00:05Z' });
+        await widget.addExtraSymbol('ETH/USDT@SS');
+        widget.addTrade({ symbol: 'ETH/USDT@SS', side: 'Buy', price: 3500, quantity: 1, time: '2026-04-30T12:00:05Z' });
         const split = context(widget).opsOf('fillText').map(c => c.text);
-        assert.equal(split.includes('BTC@IMEX'), true);
-        assert.equal(split.includes('ETH@IMEX'), true);
+        assert.equal(split.includes('BTC/USDT@SS'), true);
+        assert.equal(split.includes('ETH/USDT@SS'), true);
     });
 
     it('repaints when its box changes, without being told a window exists', () => {
         const { widget, root } = tradeFeedPanel();
-        widget.setActiveSymbol('BTC@IMEX');
+        widget.setActiveSymbol('BTC/USDT@SS');
         widget.setTrades(TAPE);
         showBubbles(root);
         const ctx = context(widget);
@@ -404,7 +404,7 @@ describe('TradeFeedWidget: the bubble chart', () => {
 
     it('shows the print under the cursor, and hides again when there is none', () => {
         const { widget, root } = tradeFeedPanel();
-        widget.setActiveSymbol('BTC@IMEX');
+        widget.setActiveSymbol('BTC/USDT@SS');
         widget.setTrades(TAPE);
         showBubbles(root);
 
@@ -427,10 +427,10 @@ describe('TradeFeedWidget: the bubble chart', () => {
 
     it('reads a bucket of prints as a volume-weighted one', () => {
         const { widget, root } = tradeFeedPanel();
-        widget.setActiveSymbol('BTC@IMEX');
+        widget.setActiveSymbol('BTC/USDT@SS');
         // Well past the per-side bucket budget, so the lane compacts.
         widget.setTrades(Array.from({ length: 200 }, (_, i) => ({
-            symbol: 'BTC@IMEX', side: 'Buy', price: 100 + i, quantity: 1, time: '2026-04-30T12:00:00Z',
+            symbol: 'BTC/USDT@SS', side: 'Buy', price: 100 + i, quantity: 1, time: '2026-04-30T12:00:00Z',
         })));
         showBubbles(root);
 
@@ -460,10 +460,10 @@ describe('TradeFeedWidget', () => {
 describe('TradeFeedWidget prices', () => {
     it('writes each print to its instrument\'s step', () => {
         const { widget, root, host } = tradeFeedPanel();
-        host.trading.priceStep = symbol => (symbol === 'BTC@IMEX' ? 0.01 : null);
-        widget.setActiveSymbol('BTC@IMEX');
+        host.trading.priceStep = symbol => (symbol === 'BTC/USDT@SS' ? 0.01 : null);
+        widget.setActiveSymbol('BTC/USDT@SS');
 
-        widget.addTrade({ symbol: 'BTC@IMEX', side: 'Buy', price: 82146.12, quantity: 1, time: '2026-04-30T12:00:04Z' });
+        widget.addTrade({ symbol: 'BTC/USDT@SS', side: 'Buy', price: 82146.12, quantity: 1, time: '2026-04-30T12:00:04Z' });
 
         assert.equal(cell(rows(root)[0]!, 'price').textContent, '82146.12');
     });
@@ -473,11 +473,11 @@ describe('TradeFeedWidget subscriptions on close', () => {
     it('gives back each pinned instrument once when closed from its own button, as a host that disposes on close does', async () => {
         const { widget, root, host, subscriptions } = tradeFeedPanel();
         host.close = () => widget.dispose();
-        await widget.addExtraSymbol('ETH@IMEX');
+        await widget.addExtraSymbol('ETH/USDT@SS');
 
         click(button(root, '.panel-close-btn'));
 
-        assert.deepStrictEqual(subscriptions.filter(s => s.op === 'remove').map(s => s.symbol), ['ETH@IMEX'],
+        assert.deepStrictEqual(subscriptions.filter(s => s.op === 'remove').map(s => s.symbol), ['ETH/USDT@SS'],
             'a second release took the reference another panel holds');
     });
 });

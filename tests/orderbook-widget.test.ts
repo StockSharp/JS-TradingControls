@@ -9,7 +9,7 @@ import type { OrderBookFrame } from '../src/trading-data.js';
 
 installFakeDom();
 
-const SYMBOL = 'BTC@IMEX';
+const SYMBOL = 'BTC/USDT@SS';
 
 const SNAPSHOT: OrderBookFrame = {
     symbol: SYMBOL,
@@ -256,18 +256,18 @@ describe('OrderBookWidget clicks', () => {
 
     it('asks the host for a picker and retargets only itself', () => {
         const { widget, root, host } = orderBook({ followsActive: true });
-        host.trading.pickInstrument = (onPicked) => onPicked('ETH@IMEX');
+        host.trading.pickInstrument = (onPicked) => onPicked('ETH/USDT@SS');
 
         const label = root.querySelector('.ob-symbol-label')!;
         label.dispatchEvent({ type: 'click', target: label });
 
-        assert.equal(widget.getSymbol(), 'ETH@IMEX');
-        assert.equal(label.textContent, 'ETH@IMEX');
+        assert.equal(widget.getSymbol(), 'ETH/USDT@SS');
+        assert.equal(label.textContent, 'ETH/USDT@SS');
         // Picking detaches it: it is a pinned ladder on the chosen symbol now.
         assert.equal(widget.isFollowsActive(), false);
         assert.equal(host.calls.persisted.length, 1, 'the detach was kept in more than one go');
         const [patch] = host.calls.persisted;
-        assert.deepStrictEqual({ followsActive: patch.followsActive, symbol: patch.symbol }, { followsActive: false, symbol: 'ETH@IMEX' });
+        assert.deepStrictEqual({ followsActive: patch.followsActive, symbol: patch.symbol }, { followsActive: false, symbol: 'ETH/USDT@SS' });
     });
 
     it("carries what it shows into the pin when detached, as a ladder made with + does", () => {
@@ -277,7 +277,7 @@ describe('OrderBookWidget clicks', () => {
         widget.setView('diagonal');
         widget.setInvertSides(true);
         widget.setShowDepthChart(false);
-        host.trading.pickInstrument = (onPicked) => onPicked('ETH@IMEX');
+        host.trading.pickInstrument = (onPicked) => onPicked('ETH/USDT@SS');
 
         const label = root.querySelector('.ob-symbol-label')!;
         label.dispatchEvent({ type: 'click', target: label });
@@ -361,7 +361,7 @@ describe('OrderBookWidget applies the wire', () => {
     it('drops a frame for an instrument it is not watching', () => {
         const { widget } = orderBook();
         widget.applyFrame(SNAPSHOT);
-        widget.applyFrame({ symbol: 'ETH@IMEX', sequence: 1, isSnapshot: true, bids: [{ price: 1, quantity: 1 }] });
+        widget.applyFrame({ symbol: 'ETH/USDT@SS', sequence: 1, isSnapshot: true, bids: [{ price: 1, quantity: 1 }] });
         assert.deepStrictEqual(widget.getBids().map(level => level.price), [99, 98]);
     });
 
@@ -372,7 +372,7 @@ describe('OrderBookWidget applies the wire', () => {
         host.trading.marketData.getOrders = () => [
             { instrument: SYMBOL, status: 3, side: 'BUY', limitPrice: 99, balance: 2 },
             { instrument: SYMBOL, status: 7, side: 'BUY', limitPrice: 98, balance: 5 },
-            { instrument: 'ETH@IMEX', status: 3, side: 'SELL', limitPrice: 100, balance: 4 },
+            { instrument: 'ETH/USDT@SS', status: 3, side: 'SELL', limitPrice: 100, balance: 4 },
         ];
         widget.applyFrame(SNAPSHOT);
 

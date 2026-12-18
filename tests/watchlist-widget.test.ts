@@ -12,9 +12,9 @@ installFakeDom();
 type Watchlist = InstanceType<typeof WatchlistWidget>;
 
 const INSTRUMENTS: InstrumentRow[] = [
-    { symbol: 'ETH@IMEX', exchange: 'IMEX', name: 'Ether' },
-    { symbol: 'BTC@IMEX', exchange: 'IMEX', name: 'Bitcoin' },
-    { symbol: 'SOL@IMEX', exchange: 'IMEX', name: 'Solana', category: 'Alt' },
+    { symbol: 'ETH/USDT@SS', exchange: 'SS', name: 'Ether' },
+    { symbol: 'BTC/USDT@SS', exchange: 'SS', name: 'Bitcoin' },
+    { symbol: 'SOL/USDT@SS', exchange: 'SS', name: 'Solana', category: 'Alt' },
 ];
 
 function watchlistPanel() {
@@ -79,7 +79,7 @@ describe('WatchlistWidget builds its own panel', () => {
         const tabs = root.querySelector('.watchlist-tabs')!.querySelectorAll('.wl-tab');
         const alt = tabs[2]!;
         alt.dispatchEvent({ type: 'click', target: alt });
-        assert.deepStrictEqual(wlRows(root).map(tr => tr.dataset.rowKey), ['SOL@IMEX']);
+        assert.deepStrictEqual(wlRows(root).map(tr => tr.dataset.rowKey), ['SOL/USDT@SS']);
         assert.equal(alt.classList.contains('active'), true);
         assert.equal(tabs[0]!.classList.contains('active'), false);
 
@@ -88,9 +88,9 @@ describe('WatchlistWidget builds its own panel', () => {
         // reads only the latter, so a built-in tab is the case that proves the
         // two are one thing.
         const favorites = tabs[1]!;
-        widget.favorites.add('ETH@IMEX');
+        widget.favorites.add('ETH/USDT@SS');
         favorites.dispatchEvent({ type: 'click', target: favorites });
-        assert.deepStrictEqual(wlRows(root).map(tr => tr.dataset.rowKey), ['ETH@IMEX']);
+        assert.deepStrictEqual(wlRows(root).map(tr => tr.dataset.rowKey), ['ETH/USDT@SS']);
     });
 });
 
@@ -106,9 +106,9 @@ describe('WatchlistWidget', () => {
 
     it('sorts A→Z and shows the short symbol with a favourite star', () => {
         const { root } = watchlistPanel();
-        assert.deepStrictEqual(wlRows(root).map(tr => tr.dataset.rowKey), ['BTC@IMEX', 'ETH@IMEX', 'SOL@IMEX']);
+        assert.deepStrictEqual(wlRows(root).map(tr => tr.dataset.rowKey), ['BTC/USDT@SS', 'ETH/USDT@SS', 'SOL/USDT@SS']);
         const symCell = wlRows(root)[0]!.childNodes[0] as FakeElement;
-        assert.equal(symCell.textContent, '★BTC');
+        assert.equal(symCell.textContent, '★BTC/USDT');
         assert.equal((symCell.childNodes[1] as FakeElement).className, 'wl-sym');
     });
 
@@ -116,24 +116,24 @@ describe('WatchlistWidget', () => {
         const { widget, root, selected } = watchlistPanel();
         const row = wlRows(root)[1]!;
         row.dispatchEvent({ type: 'click' });
-        assert.deepStrictEqual(selected, ['ETH@IMEX']);
+        assert.deepStrictEqual(selected, ['ETH/USDT@SS']);
 
         ((row.childNodes[0] as FakeElement).childNodes[0] as FakeElement).dispatchEvent({ type: 'click' });
-        assert.deepStrictEqual(selected, ['ETH@IMEX']);
-        assert.equal(widget.favorites.has('ETH@IMEX'), true);
+        assert.deepStrictEqual(selected, ['ETH/USDT@SS']);
+        assert.equal(widget.favorites.has('ETH/USDT@SS'), true);
     });
 
     it('patches a quoted row in place, keeping the flash the repaint would kill', () => {
         const { widget, root } = watchlistPanel();
-        widget.onPriceUpdate('BTC@IMEX', 100);
+        widget.onPriceUpdate('BTC/USDT@SS', 100);
         const before = wlRows(root)[0]!;
-        widget.onPriceUpdate('BTC@IMEX', 110);
+        widget.onPriceUpdate('BTC/USDT@SS', 110);
 
         assert.strictEqual(wlRows(root)[0], before, 'the row element must survive the update');
-        assert.equal(cell(widget, 'BTC@IMEX', 'last').textContent, '110.00');
-        assert.equal(cell(widget, 'BTC@IMEX', 'last').classList.contains('flash-up'), true);
-        assert.equal(cell(widget, 'BTC@IMEX', 'chgPct').textContent, '+10.00%');
-        assert.equal(cell(widget, 'BTC@IMEX', 'chgPct').classList.contains('up'), true);
+        assert.equal(cell(widget, 'BTC/USDT@SS', 'last').textContent, '110.00');
+        assert.equal(cell(widget, 'BTC/USDT@SS', 'last').classList.contains('flash-up'), true);
+        assert.equal(cell(widget, 'BTC/USDT@SS', 'chgPct').textContent, '+10.00%');
+        assert.equal(cell(widget, 'BTC/USDT@SS', 'chgPct').classList.contains('up'), true);
     });
 
     it('shows -- for an instrument nothing has quoted yet', () => {
@@ -143,22 +143,24 @@ describe('WatchlistWidget', () => {
 
     it('filters on the qualified display form, not just the bare symbol', () => {
         const { widget, root } = watchlistPanel();
-        widget.search = 'btc/imex';
-        widget._render();
-        assert.deepStrictEqual(wlRows(root).map(tr => tr.dataset.rowKey), ['BTC@IMEX']);
+        for (const query of ['btc/usdt', 'btc/usdt@ss', 'btc/usdt/ss']) {
+            widget.search = query;
+            widget._render();
+            assert.deepStrictEqual(wlRows(root).map(tr => tr.dataset.rowKey), ['BTC/USDT@SS']);
+        }
 
         widget.search = '';
         widget.filter = 'alt';
         widget._render();
-        assert.deepStrictEqual(wlRows(root).map(tr => tr.dataset.rowKey), ['SOL@IMEX']);
+        assert.deepStrictEqual(wlRows(root).map(tr => tr.dataset.rowKey), ['SOL/USDT@SS']);
     });
 
     it('exports the filtered set with the short symbol and raw figures', () => {
         const { widget } = watchlistPanel();
-        widget.onPriceUpdate('BTC@IMEX', 100);
+        widget.onPriceUpdate('BTC/USDT@SS', 100);
         const sheet = widget._grid!.exportData();
         assert.deepStrictEqual(sheet.headers, ['Symbol', 'Last', 'Change24hPct']);
-        assert.deepStrictEqual(sheet.rows, [['BTC', 100, 0], ['ETH', '', ''], ['SOL', '', '']]);
+        assert.deepStrictEqual(sheet.rows, [['BTC/USDT', 100, 0], ['ETH/USDT', '', ''], ['SOL/USDT', '', '']]);
     });
 
     it('paints a page but exports and publishes the whole filtered set', () => {
@@ -167,7 +169,7 @@ describe('WatchlistWidget', () => {
         assert.equal(wlRows(root).length, 3);
         // A host feeds its ticker from this; it is the visible set, not the
         // painted one, and the control no longer reaches for a ticker itself.
-        assert.deepStrictEqual(published.at(-1), ['BTC@IMEX', 'ETH@IMEX', 'SOL@IMEX']);
+        assert.deepStrictEqual(published.at(-1), ['BTC/USDT@SS', 'ETH/USDT@SS', 'SOL/USDT@SS']);
     });
 
     it('republishes on a sort the control was never told about', () => {
@@ -177,7 +179,7 @@ describe('WatchlistWidget', () => {
         headers.dispatchEvent({ type: 'click', target: symbolHeader });
         headers.dispatchEvent({ type: 'click', target: symbolHeader });
 
-        assert.deepStrictEqual(published.at(-1), ['SOL@IMEX', 'ETH@IMEX', 'BTC@IMEX']);
+        assert.deepStrictEqual(published.at(-1), ['SOL/USDT@SS', 'ETH/USDT@SS', 'BTC/USDT@SS']);
     });
 
     it('moves the current-symbol highlight without repainting', () => {
@@ -192,11 +194,11 @@ describe('WatchlistWidget', () => {
             before.forEach((tr, i) => assert.strictEqual(now[i], tr, 'the rows must survive the highlight'));
         };
 
-        widget.setCurrentSymbol('ETH@IMEX');
+        widget.setCurrentSymbol('ETH/USDT@SS');
         stillOnScreen();
         assert.equal(before[1]!.className, 'wl-row wl-current');
 
-        widget.setCurrentSymbol('SOL@IMEX');
+        widget.setCurrentSymbol('SOL/USDT@SS');
         stillOnScreen();
         assert.equal(before[1]!.className, 'wl-row');
         assert.equal(before[2]!.classList.contains('wl-current'), true);
@@ -232,7 +234,7 @@ describe('WatchlistWidget: a catalog longer than a page', () => {
     it('paints the next page as the list is scrolled to its end', () => {
         const page = WatchlistWidget.RENDER_PAGE;
         const catalog: InstrumentRow[] = Array.from({ length: page + 5 },
-            (_, i) => ({ symbol: `S${String(i).padStart(5, '0')}@IMEX`, exchange: 'IMEX', name: `Instrument ${i}` }));
+            (_, i) => ({ symbol: `S${String(i).padStart(5, '0')}@SS`, exchange: 'SS', name: `Instrument ${i}` }));
         const { widget, root } = watchlistPanel();
         widget.instruments = catalog;
         widget._render();
@@ -269,7 +271,7 @@ describe('WatchlistWidget subscriptions', () => {
             widget.filter = 'alt';
             widget._render();
 
-            assert.deepStrictEqual(calls.filter(c => c.startsWith('remove')).sort(), ['remove BTC l1only', 'remove ETH l1only']);
+            assert.deepStrictEqual(calls.filter(c => c.startsWith('remove')).sort(), ['remove BTC/USDT l1only', 'remove ETH/USDT l1only']);
         } finally {
             mock.timers.reset();
         }
@@ -284,7 +286,7 @@ describe('WatchlistWidget subscriptions', () => {
             widget._render();
             mock.timers.tick(1000);
 
-            assert.deepStrictEqual(calls, ['add SOL l1only'], 'a release before the subscribe takes another holder\'s reference');
+            assert.deepStrictEqual(calls, ['add SOL/USDT l1only'], 'a release before the subscribe takes another holder\'s reference');
         } finally {
             mock.timers.reset();
         }

@@ -60,7 +60,7 @@ describe('the shipped key list', () => {
         // Every state, so every branch of the wording is taken.
         widget.update(Object.values(StrategyStates).map((state, i) => ({
             id: `s${i}`, name: `Strategy ${i}`, state,
-            portfolio: 'Sim', security: 'BTC@IMEX', position: 1,
+            portfolio: 'Sim', security: 'BTC/USDT@SS', position: 1,
             ordersCount: 1, tradesCount: 1, pnlChange: 0, realized: 0, unrealized: 0,
             tradingMode: 'Full',
         })));

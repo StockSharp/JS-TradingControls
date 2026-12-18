@@ -6,7 +6,7 @@ import { layoutBubbles, priceFormatter } from '../src/tradefeed-bubbles.js';
 
 function tick(index: number, price: number, overrides: Partial<FeedTick>): FeedTick {
     return {
-        symbol: 'BTC@IMEX',
+        symbol: 'BTC/USDT@SS',
         side: 'Buy',
         buy: true,
         price,
@@ -26,12 +26,12 @@ const TICKS: FeedTick[] = [
 ];
 
 function oneLane() {
-    return layoutBubbles({ width: 400, height: 200, total: TICKS.length, lanes: [{ symbol: 'BTC@IMEX', ticks: TICKS }] });
+    return layoutBubbles({ width: 400, height: 200, total: TICKS.length, lanes: [{ symbol: 'BTC/USDT@SS', ticks: TICKS }] });
 }
 
 describe('layoutBubbles', () => {
     it('has nothing to place for a tape with no prints', () => {
-        const layout = layoutBubbles({ width: 400, height: 200, total: 0, lanes: [{ symbol: 'BTC@IMEX', ticks: [] }] });
+        const layout = layoutBubbles({ width: 400, height: 200, total: 0, lanes: [{ symbol: 'BTC/USDT@SS', ticks: [] }] });
         assert.deepStrictEqual(layout.bubbles, []);
         assert.deepStrictEqual(layout.lanes, []);
     });
@@ -77,11 +77,11 @@ describe('layoutBubbles', () => {
         const split = layoutBubbles({
             width: 400, height: 200, total: 4,
             lanes: [
-                { symbol: 'BTC@IMEX', ticks: [TICKS[0], TICKS[2]] },
-                { symbol: 'ETH@IMEX', ticks: [tick(1, 3500, { symbol: 'ETH@IMEX' }), tick(3, 3400, { symbol: 'ETH@IMEX' })] },
+                { symbol: 'BTC/USDT@SS', ticks: [TICKS[0], TICKS[2]] },
+                { symbol: 'ETH/USDT@SS', ticks: [tick(1, 3500, { symbol: 'ETH/USDT@SS' }), tick(3, 3400, { symbol: 'ETH/USDT@SS' })] },
             ],
         });
-        assert.deepStrictEqual(split.lanes.map(l => l.symbol), ['BTC@IMEX', 'ETH@IMEX']);
+        assert.deepStrictEqual(split.lanes.map(l => l.symbol), ['BTC/USDT@SS', 'ETH/USDT@SS']);
         assert.deepStrictEqual(split.lanes.map(l => l.label !== null), [true, true]);
         assert.equal(split.lanes[0].separatorY, null, 'the first lane has nothing above it');
         assert.equal(typeof split.lanes[1].separatorY, 'number');
@@ -91,7 +91,7 @@ describe('layoutBubbles', () => {
         const layout = layoutBubbles({
             width: 400, height: 200, total: 4,
             lanes: [
-                { symbol: 'BTC@IMEX', ticks: [tick(0, 76000, {}), tick(2, 75000, {})] },
+                { symbol: 'BTC/USDT@SS', ticks: [tick(0, 76000, {}), tick(2, 75000, {})] },
                 { symbol: 'AAPL@NASDAQ', ticks: [tick(1, 271, { symbol: 'AAPL@NASDAQ' }), tick(3, 269, { symbol: 'AAPL@NASDAQ' })] },
             ],
         });
@@ -99,7 +99,7 @@ describe('layoutBubbles', () => {
             const ys = layout.bubbles.filter(b => b.bubble.symbol === symbol).map(b => b.y);
             return Math.max(...ys) - Math.min(...ys);
         };
-        assert.equal(spread('BTC@IMEX') > 50, true, 'a lane uses its own height');
+        assert.equal(spread('BTC/USDT@SS') > 50, true, 'a lane uses its own height');
         assert.equal(spread('AAPL@NASDAQ') > 50, true, 'and so does the one two orders of magnitude below it');
         // Both lanes still share one time axis: same index, same column.
         const btc = layout.bubbles.find(b => b.bubble.index === 0)!;

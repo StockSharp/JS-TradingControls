@@ -21,7 +21,7 @@ the outside world through exactly one object — a `TradingHost`.
 [GitHub repository](https://github.com/StockSharp/JS-TradingControls) ·
 [Issue tracker](https://github.com/StockSharp/JS-TradingControls/issues)
 
-![The demo board: a candlestick chart with two moving averages and a legend, the trade feed, the order book, the watchlist, the order entry pad and the tabbed blotters, docked the way the terminal docks them](screenshots/panels.jpg)
+![The demo terminal with the BTC/USDT@SS chart, trade feed, order book, watchlist, order entry and active orders](screenshots/panels.jpg)
 
 The page above is `demo/` — the published bundle over a demo `TradingHost`, no
 server and no network, laid out by the same dockview-core the StockSharp web

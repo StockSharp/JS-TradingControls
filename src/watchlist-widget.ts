@@ -312,8 +312,7 @@ export class WatchlistWidget {
         const rows: InstrumentRow[] = [];
         for (const inst of this.instruments) {
             const sym = (inst.symbol || '').toUpperCase();
-            // Match the "symbol/exchange" (and "symbol@exchange") display form too, so a
-            // full "BTC/IMEX" query resolves — not only the bare symbol "BTC".
+            // Accept both BTC/USDT@SS and BTC/USDT/SS. The slash inside the pair is part of the symbol.
             const symL = sym.toLowerCase();
             const shortSym = symL.split('@')[0];
             const exch = (inst.exchange || '').toLowerCase();

@@ -7,7 +7,7 @@ let nextIndex = 0;
 
 function tick(overrides: Partial<FeedTick>): FeedTick {
     return {
-        symbol: 'BTC@IMEX',
+        symbol: 'BTC/USDT@SS',
         side: 'Buy',
         buy: true,
         price: 100,

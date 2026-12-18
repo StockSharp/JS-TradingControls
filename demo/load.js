@@ -31,7 +31,7 @@
     const TEXT = window.SSDemoText;
     let LANG = TEXT[window.SSChartDemoLocale?.code ?? 'en'];
 
-    const SYMBOL = 'BTC@IMEX';
+    const SYMBOL = 'BTC/USDT@SS';
     const RATES = [0, 10, 50, 100, 200, 500];
     // The ladder gets a frame for every fourth print: a venue moves its book less
     // often than it prints, and a ladder fed at the tape's rate would measure a

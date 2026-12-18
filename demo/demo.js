@@ -79,14 +79,18 @@
         return { symbol: `DEMO${n}@DEMO`, name: `${n} / 2000`, exchange: 'DEMO', category: 'Demo' };
     });
 
+    const BTC_USDT = 'BTC/USDT@SS';
+    const ETH_USDT = 'ETH/USDT@SS';
+    const SOL_USDT = 'SOL/USDT@SS';
+
     // The instrument universe. The wire half (symbol / name / exchange /
     // category) is what `searchInstruments` returns; the rest is this demo's own
     // price simulation state. `category` is what the watchlist turns into filter
     // tabs, so the tab strip below is data, not markup.
     const UNIVERSE = [
-        { symbol: 'BTC@IMEX', name: 'Bitcoin / USD', exchange: 'IMEX', category: 'Crypto', id: 101, price: 68420.5, dayOpen: 67310.0, vol: 0.0012, dp: 1 },
-        { symbol: 'ETH@IMEX', name: 'Ether / USD', exchange: 'IMEX', category: 'Crypto', id: 102, price: 3512.25, dayOpen: 3564.8, vol: 0.0014, dp: 2 },
-        { symbol: 'SOL@IMEX', name: 'Solana / USD', exchange: 'IMEX', category: 'Crypto', id: 103, price: 172.44, dayOpen: 168.02, vol: 0.0019, dp: 2 },
+        { symbol: BTC_USDT, name: 'Bitcoin / USDT', exchange: 'SS', category: 'Crypto', id: 101, price: 68420.5, dayOpen: 67310.0, vol: 0.0012, dp: 1 },
+        { symbol: ETH_USDT, name: 'Ether / USDT', exchange: 'SS', category: 'Crypto', id: 102, price: 3512.25, dayOpen: 3564.8, vol: 0.0014, dp: 2 },
+        { symbol: SOL_USDT, name: 'Solana / USDT', exchange: 'SS', category: 'Crypto', id: 103, price: 172.44, dayOpen: 168.02, vol: 0.0019, dp: 2 },
         { symbol: 'AAPL@NASDAQ', name: 'Apple Inc.', exchange: 'NASDAQ', category: 'Equity', id: 201, price: 231.18, dayOpen: 229.44, vol: 0.0006, dp: 2 },
         { symbol: 'MSFT@NASDAQ', name: 'Microsoft Corp.', exchange: 'NASDAQ', category: 'Equity', id: 202, price: 428.6, dayOpen: 431.05, vol: 0.0005, dp: 2 },
         { symbol: 'NVDA@NASDAQ', name: 'NVIDIA Corp.', exchange: 'NASDAQ', category: 'Equity', id: 203, price: 121.34, dayOpen: 118.2, vol: 0.0011, dp: 2 },
@@ -109,7 +113,7 @@
     // ES long, each at the price its fills were made at. The two lists have to agree - a
     // position panel that contradicts the trade list beside it is a demo teaching nothing.
     const PRISTINE_POSITIONS = [
-        { portfolioId: PORTFOLIO_ID, instrumentId: 101, instrument: 'BTC@IMEX', quantity: 0.75, avgPrice: 68093.33, realizedPnl: 120.0 },
+        { portfolioId: PORTFOLIO_ID, instrumentId: 101, instrument: BTC_USDT, quantity: 0.75, avgPrice: 68093.33, realizedPnl: 120.0 },
         { portfolioId: PORTFOLIO_ID, instrumentId: 203, instrument: 'NVDA@NASDAQ', quantity: -400, avgPrice: 120.85, realizedPnl: 0 },
         { portfolioId: PORTFOLIO_ID, instrumentId: 301, instrument: 'ESZ5@CME', quantity: 2, avgPrice: 5806.75, realizedPnl: -15.0 },
     ];
@@ -121,7 +125,7 @@
     // Sides are spelled three ways on purpose: that is what the wire looks like.
     const PRISTINE_ORDERS = [
         {
-            id: 90121, localId: 44, instrument: 'ETH@IMEX', side: 'SELL', type: OrderTypes.Limit,
+            id: 90121, localId: 44, instrument: ETH_USDT, side: 'SELL', type: OrderTypes.Limit,
             quantity: 3, balance: 3, limitPrice: 3521.0, stopPrice: null, status: OrderStates.Active,
         },
         {
@@ -134,11 +138,11 @@
             quantity: 400, balance: 400, limitPrice: 120.85, stopPrice: 121.0, status: OrderStates.Active,
         },
         {
-            id: 90118, localId: 41, instrument: 'BTC@IMEX', side: Sides.Buy, type: OrderTypes.Limit,
+            id: 90118, localId: 41, instrument: BTC_USDT, side: Sides.Buy, type: OrderTypes.Limit,
             quantity: 0.5, balance: 0.5, limitPrice: 68300.0, stopPrice: null, status: OrderStates.Active,
         },
         {
-            id: 90117, localId: 40, instrument: 'SOL@IMEX', side: Sides.Buy, type: OrderTypes.Limit,
+            id: 90117, localId: 40, instrument: SOL_USDT, side: Sides.Buy, type: OrderTypes.Limit,
             quantity: 25, balance: 25, limitPrice: 168.9, stopPrice: null, status: OrderStates.Cancelled,
         },
     ];
@@ -214,11 +218,11 @@
     const PRISTINE_TRADES = [
         { id: 5518, executedAt: minutesAgo(4), instrumentSymbol: 'ESZ5@CME', side: Sides.Buy, quantity: 2, price: 5806.75, order: 90114 },
         { id: 5517, executedAt: minutesAgo(11), instrumentSymbol: 'NVDA@NASDAQ', side: Sides.Sell, quantity: 400, price: 120.85, order: 90113 },
-        { id: 5516, executedAt: minutesAgo(26), instrumentSymbol: 'BTC@IMEX', side: Sides.Buy, quantity: 0.25, price: 68180.0, order: 90111 },
+        { id: 5516, executedAt: minutesAgo(26), instrumentSymbol: BTC_USDT, side: Sides.Buy, quantity: 0.25, price: 68180.0, order: 90111 },
         { id: 5515, executedAt: minutesAgo(38), instrumentSymbol: 'XAUUSD@FX', side: Sides.Sell, quantity: 10, price: 2652.6, order: 90109 },
-        { id: 5514, executedAt: minutesAgo(52), instrumentSymbol: 'BTC@IMEX', side: Sides.Buy, quantity: 0.5, price: 68050.0, order: 90107 },
-        { id: 5513, executedAt: minutesAgo(74), instrumentSymbol: 'ETH@IMEX', side: Sides.Buy, quantity: 4, price: 3505.4, order: 90104 },
-        { id: 5512, executedAt: minutesAgo(96), instrumentSymbol: 'ETH@IMEX', side: Sides.Sell, quantity: 4, price: 3518.9, order: 90102 },
+        { id: 5514, executedAt: minutesAgo(52), instrumentSymbol: BTC_USDT, side: Sides.Buy, quantity: 0.5, price: 68050.0, order: 90107 },
+        { id: 5513, executedAt: minutesAgo(74), instrumentSymbol: ETH_USDT, side: Sides.Buy, quantity: 4, price: 3505.4, order: 90104 },
+        { id: 5512, executedAt: minutesAgo(96), instrumentSymbol: ETH_USDT, side: Sides.Sell, quantity: 4, price: 3518.9, order: 90102 },
         { id: 5511, executedAt: minutesAgo(133), instrumentSymbol: 'CLZ5@NYMEX', side: Sides.Buy, quantity: 5, price: 71.62, order: 90099 },
         ...backfillTrades(),
     ];
@@ -229,7 +233,7 @@
     // and back to flat, never averaging in, which keeps its own book to two lines.
     const PRISTINE_STRATEGIES = [
         {
-            id: 'sma', name: 'SMA crossover', symbol: 'BTC@IMEX', state: StrategyStates.Started,
+            id: 'sma', name: 'SMA crossover', symbol: BTC_USDT, state: StrategyStates.Started,
             mode: 'Full', lot: 0.05, position: 0.05, avgPrice: 68180.0, realized: 640.0,
             orders: 35, trades: 34, anchor: 0, error: null,
         },
@@ -1049,7 +1053,7 @@
 
     // The venue grid the order pad sizes and prices against. One instrument in
     // this demo; a terminal re-states it whenever the page's symbol changes.
-    const ORDER_ENTRY_SPEC = { symbol: 'BTC@IMEX', lotSize: 0.001, tickSize: 0.1, minVolume: 0.001, maxVolume: 5 };
+    const ORDER_ENTRY_SPEC = { symbol: BTC_USDT, lotSize: 0.001, tickSize: 0.1, minVolume: 0.001, maxVolume: 5 };
 
     // The pad has no data source of its own, so everything it shows is pushed:
     // the reference prices, the cash it may commit and the size the percent
@@ -1123,7 +1127,7 @@
 
     // The ladder starts on the same instrument the order pad quotes, so a click
     // on a level lands in a form that is already on that symbol.
-    const BOOK_SYMBOL = 'BTC@IMEX';
+    const BOOK_SYMBOL = BTC_USDT;
 
     function createOrderBook(hostEl) {
         const widget = OrderBookWidget.create(hostEl, { followsActive: true }, {
@@ -1177,7 +1181,7 @@
 
     // The instrument the page is "showing". The feed accepts prints for it
     // without it being pinned, exactly as a terminal's active symbol does.
-    const FEED_SYMBOL = 'BTC@IMEX';
+    const FEED_SYMBOL = BTC_USDT;
 
     // What the tape has already seen per symbol, so a print can say which way
     // the price went. Held here rather than in `tick` because it is the tape's
@@ -1632,7 +1636,7 @@
 
     // The chain is written on an instrument the page already trades, so the desk
     // re-prices on the same ticks the chart and the ladder move on.
-    const CHAIN_SYMBOL = 'BTC@IMEX';
+    const CHAIN_SYMBOL = BTC_USDT;
 
     // A venue lists strikes on a fixed grid and leaves them there: the ladder is listed
     // once around the price and the price then moves through it, which is what carries
@@ -2361,7 +2365,8 @@
         addDockPanel('chart', null);
         addDockPanel(ControlTypes.OrderEntry, { referencePanel: 'chart', direction: 'below' }, { initialHeight: 260 });
         addDockPanel(ControlTypes.TradeFeed, { referencePanel: 'chart', direction: 'right' }, { initialWidth: 280 });
-        addDockPanel(ControlTypes.OrderBook, { referencePanel: ControlTypes.TradeFeed, direction: 'right' }, { initialWidth: 340 });
+        // Leave room for the qualified symbol and all book controls on a narrow desktop.
+        addDockPanel(ControlTypes.OrderBook, { referencePanel: ControlTypes.TradeFeed, direction: 'right' }, { initialWidth: 340, minimumWidth: 260 });
         addDockPanel(ControlTypes.Watchlist, { referencePanel: ControlTypes.OrderBook, direction: 'below' }, { initialHeight: 300 });
         addDockPanel(ControlTypes.ActiveOrders, { referencePanel: ControlTypes.OrderEntry, direction: 'right' });
         addDockPanel(ControlTypes.TradeHistory, { referencePanel: ControlTypes.ActiveOrders, direction: 'within' });

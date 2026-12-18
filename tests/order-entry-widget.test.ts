@@ -10,7 +10,7 @@ installFakeDom();
 
 // A venue whose grid every case below is measured against: whole lots, cent
 // ticks, at least one and at most a thousand.
-const INSTRUMENT = { symbol: 'BTC@IMEX', lotSize: 1, tickSize: 0.01, minVolume: 1, maxVolume: 1000 };
+const INSTRUMENT = { symbol: 'BTC/USDT@SS', lotSize: 1, tickSize: 0.01, minVolume: 1, maxVolume: 1000 };
 
 type Submitted = [string, OrderEntryValues];
 

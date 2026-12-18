@@ -123,7 +123,7 @@ export interface StatisticRow {
 }
 
 export interface InstrumentRow {
-    /// Qualified symbol — `BTC@IMEX`. The display form drops the venue.
+    /// Qualified symbol such as `BTC/USDT@SS`. The display form drops the venue.
     symbol?: string;
     name?: string;
     exchange?: string;
