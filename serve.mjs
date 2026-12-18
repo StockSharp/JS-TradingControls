@@ -10,6 +10,12 @@ const root = fileURLToPath(new URL('.', import.meta.url));
 // Default HOST 0.0.0.0 binds every interface (localhost + LAN IP).
 const HOST = process.env.HOST || '0.0.0.0';
 const PORT = Number(process.env.PORT) || 8794;
+// Preview a separate chart checkout without linking packages or changing the lockfile.
+const chartAssets = new Map([
+    ['/node_modules/@stocksharp/chart/dist/sschart.js', 'sschart.js'],
+    ['/node_modules/@stocksharp/chart/dist/sschartui.js', 'sschartui.js'],
+    ['/node_modules/@stocksharp/indicators/dist/ssindicators.js', 'ssindicators.js'],
+]);
 const MIME = {
     '.html': 'text/html', '.js': 'text/javascript', '.map': 'application/json', '.css': 'text/css',
     // Without these two the icons go out as application/octet-stream and the browser
@@ -21,7 +27,10 @@ createServer(async (req, res) => {
     try {
         const url = decodeURIComponent((req.url || '/').split('?')[0]);
         const rel = normalize(url).replace(/^(\.\.[/\\])+/, '');
-        const file = join(root, rel === '/' ? 'demo/index.html' : rel);
+        const bundle = chartAssets.get(url);
+        const file = bundle && process.env.SSCHART_DIST
+            ? join(process.env.SSCHART_DIST, bundle)
+            : join(root, url === '/' ? 'demo/index.html' : rel);
         const body = await readFile(file);
         res.writeHead(200, { 'content-type': MIME[extname(file)] ?? 'application/octet-stream', 'cache-control': 'no-store' });
         res.end(body);

@@ -88,9 +88,220 @@ export declare function premium(type: OptionType, inputs: OptionInputs): number;
 export declare function greeks(type: OptionType, inputs: OptionInputs): Greeks;
 export declare function impliedVolatility(type: OptionType, inputs: OptionInputs, price: number): number | null;
 
+// FILE: chart-drawing-labels.d.ts
+import type { DrawingToolLabel } from './drawing-toolbar-widget.js';
+import type { TradingHost } from './trading-host.js';
+export declare function chartDrawingLabels(host: TradingHost): (type: string, name: string) => DrawingToolLabel;
+
 // FILE: chart-engine.d.ts
+import { CommandStack, DrawingController, InteractiveDrawingPrimitive, getDrawingDefinition, getDrawingTypes } from '@stocksharp/chart';
+import { ChartTypeSwitcher, createChartUi, isDerivedChartType, parseChartType } from '@stocksharp/chart/ui';
+export declare function priceSeries(): {
+    CandlestickSeries: import("@stocksharp/chart").SeriesDefinition<import("@stocksharp/chart").CandlestickData, import("@stocksharp/chart").SeriesOptions>;
+    HistogramSeries: import("@stocksharp/chart").SeriesDefinition<import("@stocksharp/chart").HistogramData, import("@stocksharp/chart").SeriesOptions>;
+};
+export declare function chartUiEngine(): {
+    ChartTypeSwitcher: typeof ChartTypeSwitcher;
+    allChartTypes: readonly import("@stocksharp/chart/ui").ChartTypeValue[];
+    createChartUi: typeof createChartUi;
+    defaultChartFormatters: import("@stocksharp/chart/ui").ChartFormatters;
+    defaultChartTypePalette: import("@stocksharp/chart/ui").ChartTypePalette;
+    isDerivedChartType: typeof isDerivedChartType;
+    parseChartType: typeof parseChartType;
+};
+export type { ChartTypePalette, ChartTypeSwitcher, ChartTypeSwitcherCandle, ChartTypeValue, ChartUi, ChartUiHost, } from '@stocksharp/chart/ui';
+export declare function drawingEngine(): {
+    CommandStack: typeof CommandStack;
+    DrawingController: typeof DrawingController;
+    InteractiveDrawingPrimitive: typeof InteractiveDrawingPrimitive;
+    getDrawingDefinition: typeof getDrawingDefinition;
+    getDrawingTypes: typeof getDrawingTypes;
+};
 export { AreaSeries, CrosshairMode, LineSeries, createChart, } from '@stocksharp/chart';
-export type { AreaData, CrosshairEvent, IChartApi, ISeriesApi, LineData, SeriesOptions, Time, } from '@stocksharp/chart';
+export type { AreaData, ChartClick, ChartOptions, CrosshairEvent, DrawingController, DrawingInstance, DrawingOptions, DrawingPoint, HistogramData, ICommandStack, IChartApi, ISeriesApi, LineData, SeriesOptions, Time, } from '@stocksharp/chart';
+
+// FILE: chart-icons.d.ts
+declare const paths: {
+    check: string;
+    candle: string;
+    bar: string;
+    line: string;
+    area: string;
+    heikin: string;
+    renko: string;
+    pf: string;
+    indicators: string;
+    pane: string;
+    volume: string;
+    freehand: string;
+    highlighter: string;
+    'trend-line': string;
+    'horizontal-line': string;
+    'vertical-line': string;
+    ray: string;
+    polyline: string;
+    'extended-line': string;
+    'cross-line': string;
+    'angle-line': string;
+    'elliott-impulse': string;
+    'elliott-correction': string;
+    'elliott-triangle': string;
+    'elliott-double-combo': string;
+    'elliott-triple-combo': string;
+    'harmonic-xabcd': string;
+    'harmonic-abcd': string;
+    'parallel-channel': string;
+    'flat-channel': string;
+    'disjoint-channel': string;
+    'andrews-pitchfork': string;
+    'schiff-pitchfork': string;
+    'modified-schiff-pitchfork': string;
+    'inside-pitchfork': string;
+    pitchfan: string;
+    'fibonacci-retracement': string;
+    'fibonacci-skewed-retracement': string;
+    'fibonacci-extension': string;
+    'fibonacci-time-zone': string;
+    'fibonacci-arcs': string;
+    'fibonacci-circles': string;
+    'fibonacci-wedge': string;
+    arc: string;
+    sector: string;
+    'cyclic-line': string;
+    'cyclic-arc': string;
+    measure: string;
+    'long-position': string;
+    'short-position': string;
+    rectangle: string;
+    text: string;
+    note: string;
+    tools: string;
+    undo: string;
+    redo: string;
+    eraser: string;
+    objects: string;
+    clear: string;
+    fit: string;
+    fullscreen: string;
+    restore: string;
+    close: string;
+};
+export declare function chartIcon(name: keyof typeof paths): SVGSVGElement;
+export declare function drawingIcon(type: string): SVGSVGElement;
+export declare function chartButton(action: keyof typeof paths, title: string): HTMLButtonElement;
+export {};
+
+// FILE: chart-tool-menu.d.ts
+import type { DrawingToolLabel } from './drawing-toolbar-widget.js';
+import type { TradingHost } from './trading-host.js';
+export declare class ChartToolMenu {
+    constructor(host: TradingHost, _toggle: HTMLButtonElement, labels: ReadonlyMap<string, DrawingToolLabel>, choose: (type: string) => void);
+    get open(): boolean;
+    show(): void;
+    close(restoreFocus?: boolean): void;
+}
+
+// FILE: chart-toolbar.d.ts
+import type { ChartTypeValue, ChartUi, IChartApi } from './chart-engine.js';
+import { type ChartTypeSource } from './chart-type-menu.js';
+import { DrawingToolbarWidget } from './drawing-toolbar-widget.js';
+import type { TradingHost } from './trading-host.js';
+export type StudyDialog = Pick<ChartUi['dialog'], 'show' | 'showForPane'>;
+declare const buttons: {
+    readonly chartType: "[data-chart-action=\"chart-type\"]";
+    readonly indicators: "[data-chart-action=\"indicators\"]";
+    readonly pane: "[data-chart-action=\"pane\"]";
+    readonly volume: "[data-chart-action=\"volume\"]";
+    readonly trendLine: "[data-chart-action=\"trend-line\"]";
+    readonly fibonacciRetracement: "[data-chart-action=\"fibonacci-retracement\"]";
+    readonly freehand: "[data-chart-action=\"freehand\"]";
+    readonly highlighter: "[data-chart-action=\"highlighter\"]";
+    readonly tools: "[data-action=\"tools\"]";
+    readonly undo: "[data-action=\"undo\"]";
+    readonly redo: "[data-action=\"redo\"]";
+    readonly clear: "[data-action=\"clear\"]";
+    readonly eraser: "[data-action=\"eraser\"]";
+    readonly objects: "[data-action=\"objects\"]";
+    readonly fit: "[data-chart-action=\"fit\"]";
+    readonly fullscreen: "[data-chart-action=\"fullscreen\"]";
+};
+export type ChartToolbarButton = keyof typeof buttons;
+export interface ChartToolbarOptions {
+    buttons?: Partial<Record<ChartToolbarButton, boolean>>;
+    chartTypes?: readonly ChartTypeValue[];
+}
+export interface ChartToolbar {
+    readonly rootEl: HTMLElement;
+    readonly drawings: DrawingToolbarWidget;
+    setToolbarOptions(options: ChartToolbarOptions): void;
+    setTypeSwitcher(source: ChartTypeSource | null): void;
+    dispose(): void;
+}
+export declare function toolbarRoot(host: TradingHost, hasStudies: boolean, volume?: HTMLElement): HTMLElement;
+export declare class WidgetToolbar implements ChartToolbar {
+    readonly rootEl: HTMLElement;
+    readonly drawings: DrawingToolbarWidget;
+    constructor(rootEl: HTMLElement, storageKey: string, _host: TradingHost, _chart: IChartApi, _dialog?: StudyDialog | undefined, _toggleVolume?: (() => void) | undefined);
+    setTypeSwitcher(source: ChartTypeSource | null): void;
+    setToolbarOptions(options: ChartToolbarOptions): void;
+    dispose(): void;
+}
+export {};
+
+// FILE: chart-type-menu.d.ts
+import type { ChartTypeSwitcher, ChartTypeValue } from './chart-engine.js';
+import type { TradingHost } from './trading-host.js';
+export type ChartTypeSource = Pick<ChartTypeSwitcher, 'getCurrentType' | 'getAvailableTypes' | 'switchType' | 'onSeriesChanged'>;
+export declare class ChartTypeMenu {
+    constructor(_toggle: HTMLButtonElement, host: TradingHost);
+    bind(source: ChartTypeSource | null): void;
+    configure(visible: boolean, requested?: readonly ChartTypeValue[]): void;
+    toggle(): void;
+    close(restoreFocus?: boolean): void;
+    dispose(): void;
+}
+
+// FILE: chart-widget.d.ts
+import { type ChartOptions, type ChartTypeSwitcherCandle, type ChartTypeValue, type ChartUi, type HistogramData, type IChartApi, type ISeriesApi } from './chart-engine.js';
+import { type ChartToolbar, type ChartToolbarOptions, type StudyDialog } from './chart-toolbar.js';
+export type { ChartToolbar, ChartToolbarOptions, ChartToolbarButton } from './chart-toolbar.js';
+export type { ChartTypeSource } from './chart-type-menu.js';
+import type { DrawingToolbarWidget } from './drawing-toolbar-widget.js';
+import { type TradingHost } from './trading-host.js';
+export type ChartBar = ChartTypeSwitcherCandle;
+export interface ChartWidgetState {
+    storageKey: string;
+    options?: ChartOptions;
+    chartType?: ChartTypeValue;
+    showVolume?: boolean;
+    toolbar?: ChartToolbarOptions;
+}
+export interface ChartWidgetDeps {
+    host: TradingHost;
+}
+export interface ChartToolbarDeps extends ChartWidgetDeps {
+    chart: IChartApi;
+    dialog?: StudyDialog;
+}
+export declare class ChartWidget {
+    readonly rootEl: HTMLElement;
+    static readonly TYPE: "chart";
+    readonly chart: IChartApi;
+    readonly ui: ChartUi;
+    readonly drawings: DrawingToolbarWidget;
+    readonly volume: ISeriesApi<HistogramData>;
+    static create(hostEl: HTMLElement, state: ChartWidgetState, deps: ChartWidgetDeps): ChartWidget;
+    static attachToolbar(plotEl: HTMLElement, state: Pick<ChartWidgetState, 'storageKey' | 'toolbar'>, deps: ChartToolbarDeps): ChartToolbar;
+    get series(): ISeriesApi;
+    get chartType(): ChartTypeValue;
+    setChartType(type: ChartTypeValue): void;
+    setToolbarOptions(options: ChartToolbarOptions): void;
+    onSeriesChanged(handler: (series: ISeriesApi, type: ChartTypeValue) => void): () => void;
+    setData(bars: readonly ChartBar[]): void;
+    update(bar: ChartBar): void;
+    refreshTheme(): void;
+    dispose(): void;
+}
 
 // FILE: control-types.d.ts
 export declare const ControlTypes: {
@@ -107,6 +318,7 @@ export declare const ControlTypes: {
     readonly OptionDesk: "optionDesk";
     readonly OptionSmile: "optionSmile";
     readonly Equity: "equity";
+    readonly Chart: "chart";
     readonly OptimizationHeatmap: "optimizationHeatmap";
     readonly OptimizationSurface: "optimizationSurface";
 };
@@ -118,6 +330,47 @@ export declare function makeIcon(iconClass: string): HTMLElement;
 export declare function makeIconButton(className: string, label: string, iconClass: string, attrs: Record<string, string>): HTMLButtonElement;
 export declare function makePanelRoot(modifierClass: string, label: string, children: Array<Node | string>): HTMLElement;
 export declare function makePanelId(type: string): string;
+
+// FILE: drawing-eraser.d.ts
+import type { DrawingController, DrawingInstance, IChartApi, ICommandStack } from './chart-engine.js';
+export declare class DrawingEraser {
+    constructor(_container: HTMLElement, _chart: IChartApi, _tools: DrawingController, _commands: ICommandStack, _label: string, _resolve: (primitive: unknown) => DrawingInstance | undefined);
+    dispose(): void;
+}
+
+// FILE: drawing-properties.d.ts
+import type { DrawingInstance, DrawingOptions, DrawingPoint } from './chart-engine.js';
+import type { TradingHost } from './trading-host.js';
+export declare function drawingButton(action: string, label: string, click: () => void): HTMLButtonElement;
+export declare function quickStyle(host: TradingHost, item: DrawingInstance, update: (patch: DrawingOptions) => void): HTMLElement[];
+export declare function drawingEditor(host: TradingHost, item: DrawingInstance, save: (options: DrawingOptions, points: readonly DrawingPoint[]) => void, cancel: () => void): HTMLElement;
+
+// FILE: drawing-toolbar-widget.d.ts
+import { type DrawingController, type IChartApi, type ICommandStack } from './chart-engine.js';
+import { type TradingHost } from './trading-host.js';
+export interface DrawingToolLabel {
+    group: string;
+    name: string;
+    hint: string;
+}
+export interface DrawingToolbarDeps {
+    host: TradingHost;
+    chart: IChartApi;
+    describeTool(type: string, name: string): DrawingToolLabel;
+    requestText(prompt: string): string | null | Promise<string | null>;
+}
+export interface DrawingToolbarState {
+    storageKey: string;
+    embedded?: boolean;
+}
+export declare class DrawingToolbarWidget {
+    readonly rootEl: HTMLElement;
+    readonly controller: DrawingController;
+    readonly commands: ICommandStack;
+    static create(hostEl: HTMLElement, state: DrawingToolbarState, deps: DrawingToolbarDeps): DrawingToolbarWidget;
+    chooseTool(type: string): void;
+    dispose(): void;
+}
 
 // FILE: equity-widget.d.ts
 import { TradingHost } from './trading-host.js';
@@ -284,6 +537,10 @@ export type { CanvasPalette } from './trading-host.js';
 export { compressPnl, drawPnlCurve, pnlCurve } from './pnl-curve.js';
 export { EquityWidget } from './equity-widget.js';
 export type { EquityDeps } from './equity-widget.js';
+export { ChartWidget } from './chart-widget.js';
+export type { ChartWidgetDeps, ChartWidgetState, ChartBar, ChartToolbar, ChartToolbarDeps, ChartToolbarOptions, ChartToolbarButton, ChartTypeSource, } from './chart-widget.js';
+export { DrawingToolbarWidget } from './drawing-toolbar-widget.js';
+export type { DrawingToolbarDeps, DrawingToolbarState, DrawingToolLabel } from './drawing-toolbar-widget.js';
 export { AreaSeries, CrosshairMode, LineSeries, createChart } from './chart-engine.js';
 export type { IChartApi, ISeriesApi } from './chart-engine.js';
 export { OptimizationHeatmapWidget } from './optimization-heatmap-widget.js';

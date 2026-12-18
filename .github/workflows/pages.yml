@@ -44,7 +44,8 @@ jobs:
         run: |
           mkdir -p _site/demo _site/dist _site/styles
           mkdir -p _site/node_modules/dockview-core/dist/styles
-          mkdir -p _site/node_modules/@stocksharp/chart/dist
+          mkdir -p _site/node_modules/@stocksharp/chart/dist _site/node_modules/@stocksharp/chart/styles
+          mkdir -p _site/node_modules/@stocksharp/indicators/dist
           cp -r demo/. _site/demo/
           cp -r dist/. _site/dist/
           cp -r styles/. _site/styles/
@@ -56,6 +57,9 @@ jobs:
           cp node_modules/dockview-core/dist/styles/dockview.css _site/node_modules/dockview-core/dist/styles/
           cp node_modules/@stocksharp/chart/dist/sschart.js _site/node_modules/@stocksharp/chart/dist/
           cp node_modules/@stocksharp/chart/dist/sschart.js.map _site/node_modules/@stocksharp/chart/dist/
+          cp node_modules/@stocksharp/chart/dist/sschartui.js{,.map} _site/node_modules/@stocksharp/chart/dist/
+          cp node_modules/@stocksharp/chart/styles/chart-ui.css _site/node_modules/@stocksharp/chart/styles/
+          cp node_modules/@stocksharp/indicators/dist/ssindicators.js{,.map} _site/node_modules/@stocksharp/indicators/dist/
           printf '<!doctype html><meta http-equiv="refresh" content="0; url=demo/index.html">' > _site/index.html
       - uses: actions/upload-pages-artifact@v3
         with:

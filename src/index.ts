@@ -79,7 +79,16 @@ export { EquityWidget } from './equity-widget.js';
 
 export type { EquityDeps } from './equity-widget.js';
 
-// The chart engine the two chart panels are built on, re-exported so a host can reach the same
+export { ChartWidget } from './chart-widget.js';
+export type {
+    ChartWidgetDeps, ChartWidgetState, ChartBar, ChartToolbar, ChartToolbarDeps, ChartToolbarOptions,
+    ChartToolbarButton, ChartTypeSource,
+} from './chart-widget.js';
+
+export { DrawingToolbarWidget } from './drawing-toolbar-widget.js';
+export type { DrawingToolbarDeps, DrawingToolbarState, DrawingToolLabel } from './drawing-toolbar-widget.js';
+
+// The chart engine the chart panels are built on, re-exported so a host can reach the same
 // createChart these panels use rather than resolving a second copy of it.
 export { AreaSeries, CrosshairMode, LineSeries, createChart } from './chart-engine.js';
 

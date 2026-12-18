@@ -29,7 +29,7 @@
     } = window.SSTradingControls;
 
     const TEXT = window.SSDemoText;
-    let LANG = TEXT.en;
+    let LANG = TEXT[window.SSChartDemoLocale?.code ?? 'en'];
 
     const SYMBOL = 'BTC@IMEX';
     const RATES = [0, 10, 50, 100, 200, 500];
@@ -181,6 +181,7 @@
                 },
                 portfolioId: () => null,
                 pickInstrument: () => { },
+                priceStep: symbol => symbol === SYMBOL ? TICK : null,
             },
             ticker: { publish: () => { } },
             allow: () => true,
@@ -440,7 +441,8 @@
         document.getElementById('bookBtn').classList.toggle('on', withBook);
         const light = document.documentElement.getAttribute('data-bs-theme') === 'light';
         document.getElementById('themeBtn').textContent = light ? LANG.page.themeDark : LANG.page.themeLight;
-        document.getElementById('langBtn').textContent = LANG.switchTo;
+        const language = document.getElementById('langBtn');
+        if (language) language.textContent = LANG.switchTo;
         document.querySelector('.demo-statusbar .status-left').textContent = LANG.page.statusLeft;
         document.getElementById('loadNote').textContent = text.note;
         for (const label of document.querySelectorAll('[data-meter-label]'))
@@ -466,7 +468,7 @@
         applyPageText();
     });
 
-    document.getElementById('langBtn').addEventListener('click', () => {
+    document.getElementById('langBtn')?.addEventListener('click', () => {
         LANG = LANG === TEXT.en ? TEXT.zh : TEXT.en;
         // The controls are captioned when they are built, so a new language is
         // a new pair of panels — what the demo's own switch does too.

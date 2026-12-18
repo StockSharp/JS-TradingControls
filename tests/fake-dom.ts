@@ -31,6 +31,10 @@ export interface FakeEvent {
     /// so a fake without them cannot exercise a chart's hover at all.
     clientX?: number;
     clientY?: number;
+    pointerId?: number;
+    isPrimary?: boolean;
+    offsetX?: number;
+    offsetY?: number;
     /// Which button a press was, and which modifiers rode along — the grid's
     /// row selection branches on all three, and leaves right-clicks to the
     /// context menu by the button number.
@@ -196,14 +200,17 @@ function matchesSimple(el: FakeElement, selector: string): boolean {
         if (part.startsWith('[')) {
             const attr = part.slice(1, -1);
             if (!attr.startsWith('data-')) throw new Error(`fake DOM: unsupported selector ${selector}`);
-            const key = attr.slice(5).replace(/-([a-z])/g, (_, c: string) => c.toUpperCase());
-            return el.dataset[key] !== undefined;
+            const [name, value] = attr.slice(5).split('=');
+            const key = name.replace(/-([a-z])/g, (_, c: string) => c.toUpperCase());
+            return value === undefined ? el.dataset[key] !== undefined : el.dataset[key] === value.replace(/^["']|["']$/g, '');
         }
         return el.tagName === part.toUpperCase();
     });
 }
 
 export class FakeElement {
+    get ownerDocument(): Document { return document; }
+    get parentElement(): FakeElement | null { return this.parentNode; }
     readonly nodeType = 1;
     tagName: string;
     childNodes: FakeNode[] = [];
@@ -222,6 +229,7 @@ export class FakeElement {
     // removing an attribute.
     max = '';
     checked = false;
+    hidden = false;
     disabled = false;
     title = '';
     id = '';
@@ -314,6 +322,7 @@ export class FakeElement {
             return node;
         }
         const child = node as FakeNode;
+        child.parentNode?.removeChild(child);
         child.parentNode = this;
         this.childNodes.push(child);
         return node;
@@ -398,6 +407,10 @@ export class FakeElement {
     /// The inline order editor puts the caret in its input the moment the cell
     /// opens. Nothing here observes focus, so both are accepted and ignored.
     focus(): void { }
+
+    click(): void {
+        if (!this.disabled) this.dispatchEvent({ type: 'click', target: this });
+    }
 
     select(): void { }
 
@@ -518,6 +531,7 @@ export class FakeResizeObserver {
 export function installFakeDom(): void {
     (globalThis as Record<string, unknown>).document = {
         createElement: (tag: string) => new FakeElement(tag),
+        createElementNS: (_namespace: string, tag: string) => new FakeElement(tag),
         createTextNode: (text: string) => new FakeText(text),
         createDocumentFragment: () => new FakeFragment(),
         getElementById: () => null,

@@ -337,13 +337,17 @@ body {
 
 /* ------------------------------------------------------------------- chart */
 
-/* The SSChart canvases live here; the page tells the chart its size from a
-   ResizeObserver, so the wrap only has to honestly fill the panel. */
-.chart-wrap {
-    flex: 1 1 auto;
-    min-height: 0;
-    min-width: 0;
-    position: relative;
+/* The demo uses the chart's plain modal, without Bootstrap's layout rules. */
+.indicator-modal .modal-dialog { width: min(900px, 96vw); }
+.indicator-modal .modal-header { display: flex; align-items: center; justify-content: space-between; }
+.indicator-modal .modal-title { margin: 0; }
+.indicator-modal .btn-close {
+    background: transparent;
+    border: 0;
+    color: var(--t-text);
+    cursor: pointer;
+    font-size: 19px;
+    filter: none;
 }
 
 /* Over the chart in its top-left corner, the way every terminal puts one. `pointer-events: none`

@@ -109,6 +109,14 @@
       "types": "./dist/types/equity-widget.d.ts",
       "import": "./dist/esm/equity-widget.js"
     },
+    "./chart-widget": {
+      "types": "./dist/types/chart-widget.d.ts",
+      "import": "./dist/esm/chart-widget.js"
+    },
+    "./drawing-toolbar-widget": {
+      "types": "./dist/types/drawing-toolbar-widget.d.ts",
+      "import": "./dist/esm/drawing-toolbar-widget.js"
+    },
     "./optimization-heatmap-widget": {
       "types": "./dist/types/optimization-heatmap-widget.d.ts",
       "import": "./dist/esm/optimization-heatmap-widget.js"
@@ -139,7 +147,9 @@
     "./source/option-desk-widget": "./src/option-desk-widget.ts",
     "./source/option-smile-widget": "./src/option-smile-widget.ts",
     "./source/chart-engine": "./src/chart-engine.ts",
+    "./source/chart-widget": "./src/chart-widget.ts",
     "./source/equity-widget": "./src/equity-widget.ts",
+    "./source/drawing-toolbar-widget": "./src/drawing-toolbar-widget.ts",
     "./source/optimization-heatmap-widget": "./src/optimization-heatmap-widget.ts",
     "./source/heatmap-grid": "./src/heatmap-grid.ts",
     "./source/surface-widget": "./src/surface-widget.ts",
@@ -187,13 +197,13 @@
     "@stocksharp/grids": "^1.5.0"
   },
   "devDependencies": {
-    "@stocksharp/chart": "^2.6.4",
+    "@stocksharp/chart": "^2.8.0",
     "@types/node": "^24.0.0",
     "dockview-core": "^6.6.1",
     "esbuild": "^0.25.0",
     "typescript": "^5.8.0"
   },
   "peerDependencies": {
-    "@stocksharp/chart": "^2.1.0"
+    "@stocksharp/chart": "^2.8.0"
   }
 }

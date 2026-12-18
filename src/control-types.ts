@@ -28,6 +28,7 @@ export const ControlTypes = {
     OptionDesk: 'optionDesk',
     OptionSmile: 'optionSmile',
     Equity: 'equity',
+    Chart: 'chart',
     OptimizationHeatmap: 'optimizationHeatmap',
     OptimizationSurface: 'optimizationSurface',
 } as const;

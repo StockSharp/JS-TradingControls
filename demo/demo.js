@@ -48,6 +48,7 @@
         OptionDeskWidget,
         OptionSmileWidget,
         EquityWidget,
+        ChartWidget,
         OptimizationHeatmapWidget,
         SurfaceWidget,
         HeatDirections,
@@ -459,14 +460,14 @@
 
     // ------------------------------------------------------------------ the port
 
-    // The demo speaks two languages — demo/i18n.js holds both dictionaries.
+    // The demo dictionaries live in demo/i18n.js.
     // `controls` covers every key the package passes to `t()` (the list is
     // `translation-keys.json`, generated from src/), so flipping the language
     // and re-creating the panels re-captions the whole board: the controls
     // hardcode no wording. A key missing from the active dictionary is logged
     // rather than rendered blank, so a control that grows a caption is visible
     // on this page at once.
-    let LANG = window.SSDemoText.en;
+    let LANG = window.SSDemoText[window.SSChartDemoLocale?.code ?? 'en'];
 
     function translate(key, ...args) {
         let text = LANG.controls[key];
@@ -2004,38 +2005,33 @@
             bg: token('--t-panel', '#131820'),
             text: token('--t-text-dim', '#6b7a8d'),
             grid: token('--t-border', '#2a3546'),
-            up: token('--t-green', '#26a69a'),
-            down: token('--t-red', '#ef5350'),
-            accent: token('--t-accent', '#4a9eff'),
-            orange: token('--t-orange', '#e8a33d'),
             mono: token('--t-mono', 'monospace'),
         };
     }
 
-    function candleColors(colors) {
-        return {
-            upColor: colors.up, downColor: colors.down,
-            borderUpColor: colors.up, borderDownColor: colors.down,
-            wickUpColor: colors.up, wickDownColor: colors.down,
-        };
+    // Keep the walk reproducible across reloads. A saved drawing should stay
+    // over the same swings when the language or layout changes.
+    function sampleAt(index) {
+        let bits = Math.imul(index ^ (index >>> 16), 0x45d9f3b);
+        bits = Math.imul(bits ^ (bits >>> 16), 0x45d9f3b);
+        return ((bits ^ (bits >>> 16)) >>> 0) / 4294967296;
     }
 
-    // A random walk backwards from the current price, so history ends exactly
-    // where the live simulation starts. `time` is Unix seconds, ascending.
     function seedChartData() {
         const u = universeOf(BOOK_SYMBOL);
         const nowBar = Math.floor(Date.now() / 1000 / CHART_TF) * CHART_TF;
         const bars = [];
         let close = u.price;
         for (let i = 0; i < CHART_BARS; i++) {
-            const drift = (Math.random() - 0.5) * 2 * u.vol * 3;
+            const slot = (nowBar / CHART_TF - i) * 4;
+            const drift = (sampleAt(slot) - 0.5) * 2 * u.vol * 3;
             const open = Number((close * (1 - drift)).toFixed(u.dp));
-            const high = Number((Math.max(open, close) * (1 + Math.random() * u.vol)).toFixed(u.dp));
-            const low = Number((Math.min(open, close) * (1 - Math.random() * u.vol)).toFixed(u.dp));
+            const high = Number((Math.max(open, close) * (1 + sampleAt(slot + 1) * u.vol)).toFixed(u.dp));
+            const low = Number((Math.min(open, close) * (1 - sampleAt(slot + 2) * u.vol)).toFixed(u.dp));
             bars.unshift({
                 time: nowBar - i * CHART_TF,
                 open, high, low, close,
-                volume: Number((Math.random() * 6 + 0.2).toFixed(3)),
+                volume: Number((sampleAt(slot + 3) * 6 + 0.2).toFixed(3)),
             });
             close = open;
         }
@@ -2044,79 +2040,65 @@
 
     function loadChartData(panel) {
         const bars = seedChartData();
-        panel.candles.setData(bars.map(({ time, open, high, low, close }) => ({ time, open, high, low, close })));
-        panel.volume.setData(bars.map(({ time, volume }) => ({ time, value: volume })));
+        panel.widget.setData(bars);
+        panel.last = bars[bars.length - 1];
+    }
 
-        const last = bars[bars.length - 1];
-        panel.last = { time: last.time, open: last.open, high: last.high, low: last.low, close: last.close };
-        panel.lastVol = { time: last.time, value: last.volume };
-        // Kept so a tick can extend it: the studies and the legend read the whole window, not
-        // just the bar that moved.
-        panel.bars = bars;
-        // One call for both, so the strip cannot end up reading the window before last.
-        panel.ui.setCandles(panel.bars);
-        panel.chart.timeScale().fitContent();
+    // Both the full-page chart and the docked terminal mount the same control.
+    // The calling page supplies its own market data and time scale.
+    function demoChartHost() {
+        const host = makeHost(ControlTypes.Chart);
+        // Chart UI also asks for the indicator catalog's own English keys.
+        host.t = window.SSChartDemoLocale?.t ?? SSChartUI.createTranslate(LANG.controls);
+        host.preferences = {
+            get: (key, fallback) => localStorage.getItem(key) ?? fallback,
+            set: (key, value) => value === null ? localStorage.removeItem(key) : localStorage.setItem(key, value),
+        };
+        return host;
+    }
+
+    function createDemoChart(hostEl, state) {
+        return ChartWidget.create(hostEl, state, { host: demoChartHost() });
+    }
+
+    if (document.body.hasAttribute('data-chart-widget')) {
+        window.createDemoChart = createDemoChart;
+        window.attachDemoToolbar = (plot, state, chart, dialog) =>
+            ChartWidget.attachToolbar(plot, state, { host: demoChartHost(), chart, dialog });
+        return;
     }
 
     function createChartPanel(hostEl) {
-        const wrap = document.createElement('div');
-        wrap.className = 'chart-wrap';
-        hostEl.appendChild(wrap);
-
         const colors = chartColors();
-        const chart = SSChart.createChart(wrap, {
-            layout: {
-                background: { type: 'solid', color: colors.bg },
-                textColor: colors.text,
-                fontFamily: colors.mono,
-                fontSize: 11,
-                attributionLogo: false,
+        const renderer = new URLSearchParams(location.search).get('renderer');
+        const widget = createDemoChart(hostEl, {
+            storageKey: `sstradingcontrols:demo:drawings:${BOOK_SYMBOL}:${CHART_TF}`,
+            options: {
+                renderer: ['auto', 'webgpu', 'webgl2'].includes(renderer) ? renderer : 'canvas',
+                layout: {
+                    background: { type: 'solid', color: colors.bg }, textColor: colors.text,
+                    fontFamily: colors.mono, fontSize: 11,
+                },
+                grid: { vertLines: { color: colors.grid }, horzLines: { color: colors.grid } },
+                rightPriceScale: { borderColor: colors.grid },
+                timeScale: { borderColor: colors.grid, timeVisible: true, secondsVisible: true, mode: 'ordinal' },
             },
-            grid: { vertLines: { color: colors.grid }, horzLines: { color: colors.grid } },
-            crosshair: { mode: SSChart.CrosshairMode.Normal },
-            rightPriceScale: { borderColor: colors.grid },
-            timeScale: { borderColor: colors.grid, timeVisible: true, secondsVisible: true, mode: 'ordinal' },
         });
+        chartPanel = { widget, last: null };
+        loadChartData(chartPanel);
 
-        const candles = chart.addSeries(SSChart.CandlestickSeries, candleColors(colors));
-        // A theme-neutral grey on purpose: per-bar colouring would have to be
-        // recomputed on every theme flip for no demo value.
-        const volume = chart.addSeries(SSChart.HistogramSeries, {
-            color: 'rgba(128, 138, 153, 0.3)',
-            priceFormat: { type: 'volume' },
-            priceScaleId: '',
-        });
-        volume.priceScale().applyOptions({ scaleMargins: { top: 0.85, bottom: 0 } });
-
-        // The chart's own UI layer: the crosshair legend, the right-click menu, the indicator
-        // picker and the pane chrome an oscillator lands in. One call, and none of it lives here -
-        // this page is a demo of the trading controls, and the chart beside them is the chart
-        // package's business.
-        const ui = SSChartUI.createChartUi(chart, {
-            container: wrap,
-            host: SSChartUI.standaloneHost,
-            priceSource: candles,
-            chartTypes: [],
-            storage: SSChartUI.localChartUiStorage('sstradingcontrols:demo'),
-        });
-
-        const panel = { chart, candles, volume, ui, last: null, lastVol: null };
-        loadChartData(panel);
-
-        // Dockview resizes the panel box; the chart is told. Through resize(),
-        // not applyOptions: the engine sizes its canvases only through the
-        // former — the latter records the numbers without applying them.
-        const ro = new ResizeObserver(() => {
-            if (wrap.clientWidth > 0 && wrap.clientHeight > 0)
-                chart.resize(wrap.clientWidth, wrap.clientHeight);
-        });
-        ro.observe(wrap);
-
-        chartPanel = panel;
+        // A surrounding demo can offer examples through this same controller.
+        const { chart, drawings } = widget;
+        document.dispatchEvent(new CustomEvent('stocksharp:chart-panel', {
+            detail: {
+                widget, chart, series: () => widget.series, tools: drawings.controller,
+                commands: drawings.commands, toolbar: drawings.rootEl,
+            },
+        }));
         return {
             dispose() {
-                ro.disconnect();
-                chart.remove();
+                document.dispatchEvent(new CustomEvent('stocksharp:chart-panel', { detail: null }));
+                widget.dispose();
                 chartPanel = null;
             },
         };
@@ -2124,43 +2106,32 @@
 
     function updateChartTick() {
         if (!chartPanel) return;
-        const u = universeOf(BOOK_SYMBOL);
+        const { price } = universeOf(BOOK_SYMBOL);
         const time = Math.floor(Date.now() / 1000 / CHART_TF) * CHART_TF;
-        const panel = chartPanel;
-
-        if (panel.last && panel.last.time === time) {
-            panel.last.close = u.price;
-            if (u.price > panel.last.high) panel.last.high = u.price;
-            if (u.price < panel.last.low) panel.last.low = u.price;
-            panel.lastVol.value = Number((panel.lastVol.value + Math.random() * 0.8).toFixed(3));
-        } else {
-            panel.last = { time, open: u.price, high: u.price, low: u.price, close: u.price };
-            panel.lastVol = { time, value: Number((Math.random() * 0.8 + 0.1).toFixed(3)) };
-        }
-
-        // Same time mutates the forming bar, a newer time appends the next one.
-        panel.candles.update({ ...panel.last });
-        panel.volume.update({ ...panel.lastVol });
-        const bar = { ...panel.last, volume: panel.lastVol.value };
-        if (panel.bars[panel.bars.length - 1].time === time) panel.bars[panel.bars.length - 1] = bar;
-        else panel.bars.push(bar);
-        panel.ui.setCandles(panel.bars);
+        const last = chartPanel.last;
+        const bar = last.time === time
+            ? { ...last, close: price, high: Math.max(last.high, price), low: Math.min(last.low, price),
+                volume: Number((last.volume + Math.random() * 0.8).toFixed(3)) }
+            : { time, open: price, high: price, low: price, close: price,
+                volume: Number((Math.random() * 0.8 + 0.1).toFixed(3)) };
+        chartPanel.widget.update(bar);
+        chartPanel.last = bar;
     }
 
     function applyChartTheme() {
         if (!chartPanel) return;
         const colors = chartColors();
-        chartPanel.chart.applyOptions({
+        chartPanel.widget.chart.applyOptions({
             layout: { background: { type: 'solid', color: colors.bg }, textColor: colors.text },
             grid: { vertLines: { color: colors.grid }, horzLines: { color: colors.grid } },
             rightPriceScale: { borderColor: colors.grid },
             timeScale: { borderColor: colors.grid },
         });
-        chartPanel.candles.applyOptions(candleColors(colors));
+        chartPanel.widget.refreshTheme();
         // The sub-panes an oscillator was dropped into get the same options: the engine gives each
         // its own chart, and a theme flip that skipped them would leave them on the old palette.
-        chartPanel.ui.paneManager.getPanes().forEach((id) => {
-            const pane = chartPanel.ui.paneManager.getChart(id);
+        chartPanel.widget.ui.paneManager.getPanes().forEach((id) => {
+            const pane = chartPanel.widget.ui.paneManager.getChart(id);
             if (pane) pane.applyOptions({ layout: { background: { type: 'solid', color: colors.bg }, textColor: colors.text } });
         });
     }
@@ -2356,7 +2327,7 @@
     // Order and height per row - the pad and the ladder need more room than a blotter.
     const MOBILE_BOARDS = {
         terminal: [
-            ['chart', 340],
+            ['chart', 500],
             [ControlTypes.OrderBook, 400],
             [ControlTypes.OrderEntry, 440],
             [ControlTypes.TradeFeed, 360],
@@ -2602,7 +2573,8 @@
         document.getElementById('layoutBtn').textContent = LANG.page.resetLayout;
         const light = document.documentElement.getAttribute('data-bs-theme') === 'light';
         document.getElementById('themeBtn').textContent = light ? LANG.page.themeDark : LANG.page.themeLight;
-        document.getElementById('langBtn').textContent = LANG.switchTo;
+        const language = document.getElementById('langBtn');
+        if (language) language.textContent = LANG.switchTo;
         const catalogBtn = document.getElementById('catalogBtn');
         if (catalogBtn) {
             const count = UNIVERSE.length + (longCatalog ? LONG_CATALOG.length : 0);
@@ -2702,7 +2674,7 @@
     // The proof the controls hardcode nothing: answer `t()` from the other
     // dictionary and re-create every panel through its host. The board comes
     // back fully re-captioned — the package brought no words of its own.
-    document.getElementById('langBtn').addEventListener('click', () => {
+    document.getElementById('langBtn')?.addEventListener('click', () => {
         LANG = LANG === window.SSDemoText.en ? window.SSDemoText.zh : window.SSDemoText.en;
         document.documentElement.lang = LANG.htmlLang;
         logLine('act', `language switched to ${LANG.code} — re-creating every control through its host`, HOST_SOURCE);

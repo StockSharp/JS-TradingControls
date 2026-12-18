@@ -1,16 +1,41 @@
 // The chart engine, in one place.
 //
-// Two panels here are charts rather than drawings - an equity curve over time and a smile over
-// strike - and @stocksharp/chart already does what a chart does: a crosshair that names the
-// point under the pointer, a wheel that zooms about it, a drag that pans, tick labels that pick
-// their own step. Re-implementing that was two engines and a poorer result, so it is a peer
-// dependency now and the panels are built on it.
+// The equity and smile panels render through @stocksharp/chart. The drawing toolbar
+// uses the same engine's registry and controller on an existing chart.
 //
 // Every import of it goes through this module, for one reason: the IIFE bundle must NOT inline
 // the engine. A page that loads `sschart.js` and `sstradingcontrols.js` would otherwise hold two
 // copies of it - a megabyte twice over, and two registries of series definitions that do not
 // recognise each other's. `build.mjs` points this specifier at `chart-engine.global.ts` for that
 // build, which reads the engine off the global the chart's own bundle publishes.
+import {
+    CandlestickSeries, CommandStack, DrawingController, HistogramSeries, InteractiveDrawingPrimitive,
+    getDrawingDefinition, getDrawingTypes,
+} from '@stocksharp/chart';
+import {
+    ChartTypeSwitcher, allChartTypes, createChartUi, defaultChartFormatters, defaultChartTypePalette,
+    isDerivedChartType, parseChartType,
+} from '@stocksharp/chart/ui';
+
+export function priceSeries() {
+    return { CandlestickSeries, HistogramSeries };
+}
+
+export function chartUiEngine() {
+    return {
+        ChartTypeSwitcher, allChartTypes, createChartUi, defaultChartFormatters, defaultChartTypePalette,
+        isDerivedChartType, parseChartType,
+    };
+}
+
+export type {
+    ChartTypePalette, ChartTypeSwitcher, ChartTypeSwitcherCandle, ChartTypeValue, ChartUi, ChartUiHost,
+} from '@stocksharp/chart/ui';
+
+export function drawingEngine() {
+    return { CommandStack, DrawingController, InteractiveDrawingPrimitive, getDrawingDefinition, getDrawingTypes };
+}
+
 export {
     AreaSeries,
     CrosshairMode,
@@ -20,7 +45,15 @@ export {
 
 export type {
     AreaData,
+    ChartClick,
+    ChartOptions,
     CrosshairEvent,
+    DrawingController,
+    DrawingInstance,
+    DrawingOptions,
+    DrawingPoint,
+    HistogramData,
+    ICommandStack,
     IChartApi,
     ISeriesApi,
     LineData,

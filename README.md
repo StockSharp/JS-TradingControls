@@ -5,11 +5,11 @@
 [![License](https://img.shields.io/badge/license-StockSharp%20EULA-c8202f.svg)](LICENSE)
 
 **StockSharp JS Trading Controls** are the browser panels a trading screen is made
-of. Fifteen of them: the **active orders**, **positions** and **trade history**
+of. The seventeen controls include **active orders**, **positions** and **trade history**
 blotters, a **watchlist** with live quotes and category tabs, an **order entry**
 pad, a **trade feed**, an **order book** ladder, a **statistics** table, a
 **strategies** dashboard, a **log monitor**, an **option desk** and its
-**smile**, an **equity** curve, and an optimisation **heatmap** with the same
+**smile**, an **equity** curve, a **price chart with tools**, a **drawing toolbar**, and an optimisation **heatmap** with the same
 sweep as a turnable 3D **surface**.
 
 Each control builds its own DOM, renders its own table through
@@ -51,12 +51,11 @@ in the controls. `load.html?rate=200&book=1&auto=1` starts a run without a click
 npm install @stocksharp/trading-controls
 ```
 
-`@stocksharp/chart` is a peer dependency, needed by two panels: the equity curve
-and the option smile are charts, and they are built on the engine rather than on
-canvases of their own. Install it beside this package if you use either:
+The price chart, equity curve, option smile and drawing toolbar share one instance of
+`@stocksharp/chart`. Install version 2.8.0 or a newer 2.x release alongside this package.
 
 ```sh
-npm install @stocksharp/chart
+npm install "@stocksharp/chart@^2.8.0"
 ```
 
 ```ts
@@ -76,25 +75,26 @@ panel.update(positions);
 panel.updateBalance({ available: 1000, locked: 250, total: 1250 });
 ```
 
-The package also ships a ready-to-use browser bundle exposed as
-`window.SSTradingControls`:
+The package also ships a browser bundle exposed as `window.SSTradingControls`.
+The terminal demo loads the local build from `dist`.
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/@stocksharp/trading-controls@1.0.0/dist/sstradingcontrols.js"></script>
+<script src="../dist/sstradingcontrols.js"></script>
 <script>
   const { PositionsWidget } = window.SSTradingControls;
 </script>
 ```
 
-The bundle does not carry the chart engine — a page that loads both would
-otherwise hold two copies of it, and two registries of series definitions that do
-not recognise each other's. `EquityWidget` and `OptionSmileWidget` read it off the
-`SSChart` global instead, so load the chart's own bundle (and the indicators
-bundle it needs) alongside:
+`ChartWidget`, `EquityWidget`, `OptionSmileWidget` and `DrawingToolbarWidget` use the
+`SSChart` global. Load the indicators first, then load the chart once
+before creating any of these controls.
 
 ```html
 <script src="https://cdn.jsdelivr.net/npm/@stocksharp/indicators/dist/ssindicators.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@stocksharp/chart/dist/sschart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@stocksharp/chart@2.8.0/dist/sschart.js"></script>
+<!-- ChartWidget also uses the chart UI for indicators, pane controls and the legend. -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@stocksharp/chart@2.8.0/styles/chart-ui.css" />
+<script src="https://cdn.jsdelivr.net/npm/@stocksharp/chart@2.8.0/dist/sschartui.js"></script>
 ```
 
 ## The host port is the whole API surface
@@ -161,7 +161,7 @@ Two pairs are deliberately separate rather than merged:
   reads the port names (`getExecutions`, `searchInstruments`), which the host
   implements.
 
-### The 235 keys a host has to answer
+### The 373 keys a host has to answer
 
 `t()` cannot fail. A key the host does not know is rendered to the user as
 itself, so `NoActiveOrders` appears in the empty blotter and `ClosePanel`
@@ -170,7 +170,7 @@ error. The complete list ships with the package:
 
 ```ts
 import keys from '@stocksharp/trading-controls/translation-keys.json';
-// { count: 235, keys: ['Actions', 'ActiveOrders', …] }
+// { count: 373, keys: ['{0}', '{0} points placed. {1}', 'Actions', …] }
 ```
 
 It is **generated from the sources** (`npm run i18n:update`) and re-checked by
@@ -470,6 +470,159 @@ sizes that want different things.
 
 ![The equity panel: a run's cumulative P&L filled to the water line, the crosshair naming the moment and the figure under the pointer](screenshots/equity.png)
 
+### `ChartWidget`
+
+![ChartWidget showing a moving average over candles and RSI in a separate pane](screenshots/chart-widget.png)
+
+| What the page needs | Entry point |
+|---|---|
+| A price chart with a ready-made toolbar | `ChartWidget.create(container, state, { host })` |
+| The same toolbar for an existing chart | `ChartWidget.attachToolbar(plot, state, { host, chart })` |
+| A chart with its own custom controls | `createChart(container, options)` |
+| Drawing tools for a chart the page already owns | `DrawingToolbarWidget.create(panel, state, deps)` |
+
+Give the container a height. The widget fills it and follows docking and fullscreen
+changes. The only required state is a preference key unique to the chart and instrument.
+
+```ts
+import { ChartWidget } from '@stocksharp/trading-controls';
+import '@stocksharp/chart/ui.css';
+import '@stocksharp/trading-controls/theme.css';
+import '@stocksharp/trading-controls/styles.css';
+
+const view = ChartWidget.create(container, {
+    storageKey: `chart:${layoutId}:${symbol}:${timeframe}`,
+    options: { renderer: 'auto' }, // optional, forwarded to createChart
+}, { host });
+
+view.setData(bars);   // { time, open, high, low, close, volume? }[], Unix seconds
+view.update(bar);     // replace the last bar or append a new one
+// When the panel closes
+view.dispose();
+```
+
+The vertical toolbar on the left has pen, highlighter, trend and Fibonacci
+shortcuts. Open **Drawing tools** to browse the groups or search by name.
+**Indicators** opens the [study catalog](screenshots/chart-indicators.png).
+**Add pane** targets a new panel when the user confirms a study. The host can
+translate chart UI and indicator catalog labels through the same `host.t`.
+The widget uses `host.preferences` for drawings, indicator favorites and templates.
+
+Use `chartType` and `showVolume` in the initial state to choose the starting view.
+The defaults are candles and visible volume. `view.setChartType('line')` switches
+the current view. Renko and point & figure hide time-based volume while active.
+History replacements go through `setData`. The current series is available from
+`view.series` and changes on a type switch. `view.chart`, `view.ui` and
+`view.drawings` expose the engine, indicator UI and drawing controller wrapper.
+Call `view.refreshTheme()` to re-read the host's candle colors after a palette change.
+See [the terminal demo](demo/demo.js) for live updates and layout disposal.
+
+#### Configure the toolbar
+
+The top button opens the chart type menu. Each style has an SVG icon and
+the current style has a check mark. Use the arrow keys to browse, Enter to
+choose and Escape to close the menu.
+
+```ts
+const view = ChartWidget.create(container, {
+    storageKey: 'prices:BTC',
+    toolbar: {
+        buttons: { volume: false, clear: false },
+        chartTypes: ['candle', 'bar', 'line', 'area'],
+    },
+}, { host });
+
+// Replace the settings in place, keeping drawings, undo history and indicators.
+view.setToolbarOptions({ buttons: { freehand: false, highlighter: false } });
+view.setChartType('line');
+view.setToolbarOptions({}); // restore all available buttons and styles
+```
+
+`buttons` controls visibility. Omitted entries use the available features.
+Hiding the volume button leaves the volume series alone. Set `showVolume`
+to control the series. Hiding a pen shortcut keeps the pen in **Drawing tools**.
+
+| Group | Button keys |
+|---|---|
+| Series and studies | `chartType`, `indicators`, `pane`, `volume` |
+| Drawing shortcuts | `trendLine`, `fibonacciRetracement`, `freehand`, `highlighter`, `tools` |
+| Drawing actions | `undo`, `redo`, `clear`, `eraser`, `objects` |
+| View | `fit`, `fullscreen` |
+
+`chartTypes` filters and orders the menu. The built-in values are `candle`,
+`bar`, `line`, `area`, `heikin`, `renko` and `pf`. An empty list hides the
+picker. The active series stays in place when the menu changes. Use
+`view.onSeriesChanged((series, type) => { ... })` to reattach custom overlays
+after a switch. It returns an unsubscribe function.
+
+#### Attach to an existing chart
+
+For an existing chart with its own series, for example a footprint, attach the
+same left toolbar to the chart container. The host keeps control of the series
+and data. Pass the chart UI dialog to include the two indicator buttons.
+
+```ts
+const toolbar = ChartWidget.attachToolbar(plotElement, { storageKey: 'orders:BTC' }, {
+    host, chart, dialog: ui.dialog,
+});
+// Use the host's ChartTypeSwitcher from @stocksharp/chart/ui.
+toolbar.setTypeSwitcher(switcher);
+toolbar.setToolbarOptions({ chartTypes: ['candle', 'line'] });
+// Disconnect the picker when the host changes to a fixed series such as a footprint.
+toolbar.setTypeSwitcher(null);
+// Restore the original container before the host removes its chart.
+toolbar.dispose();
+```
+
+The attached toolbar only offers types reported by the host's switcher.
+The host still owns data loading and any order or position overlays. Reconnect
+them through `switcher.onSeriesChanged` when the price series changes.
+
+### `DrawingToolbarWidget`
+
+Mount the toolbar in a focusable panel containing an existing chart. The engine
+supplies the registered tools, anchor geometry, hit testing and edits. The host
+supplies translated groups, names, hints and the text prompt. The prompt can
+return a string or a promise, with `null` for cancellation. Host shortcuts can
+call `toolbar.chooseTool('freehand')` and `toolbar.chooseTool('')` to cancel.
+The [chart widget's labels](src/chart-drawing-labels.ts) show how to group the tools.
+
+```ts
+import { DrawingToolbarWidget } from '@stocksharp/trading-controls';
+
+panel.tabIndex = 0;
+const toolbar = DrawingToolbarWidget.create(panel, {
+    storageKey: `drawings:${layoutId}:${symbol}:${timeframe}`,
+}, {
+    host,
+    chart,
+    describeTool: (type, name) => toolLabels.get(type) ?? { group: otherLabel, name, hint: '' },
+    requestText: label => window.prompt(label),
+});
+panel.prepend(toolbar.rootEl);
+// On panel close, before chart.remove()
+toolbar.dispose();
+```
+
+The toolbar stores committed drawings in `host.preferences`. Use a separate key
+for each chart and instrument and mount after restoring its panes. If the chart
+cannot read a layout, the toolbar logs the error and leaves that key untouched.
+History belongs to this toolbar. With the chart focused, **Esc** cancels a draft,
+**Enter** finishes a polyline and **Delete** removes the selected drawing.
+**Ctrl+Z** or **Cmd+Z** undoes a change. Add **Shift** to redo it.
+
+Open **Objects** to select, hide, lock, duplicate, edit or remove a drawing.
+**N** and **P** cycle through visible drawings. Arrow keys move the selected
+item one pixel on its pane scales, or ten with **Shift**. With **Eraser** active,
+click a drawing or drag across several to remove them. One undo restores the
+entire swipe. Press **Esc** to stop. Erasing and clearing both respect locks.
+
+Select a drawing for quick colour and width controls. **Properties** edits its
+style, labels, ratios and coordinates together as one undoable change.
+Chart 2.8.0 supplies 42 built-in tools, including the freehand pen, highlighter
+and sloped Fibonacci retracement. Selecting a drawing in **Objects** also
+selects it on the chart.
+
 ### `OptimizationHeatmapWidget`
 
 One metric over two parameters. It knows nothing about optimisation - a grid of
@@ -518,6 +671,17 @@ npm run build
 ```
 
 `dist/` and `tests/_dist/` are build outputs and are gitignored.
+
+Run `npm run serve` to try the toolbar with the installed chart. To test a local
+chart build, set `SSCHART_DIST` to its built `dist` directory before starting the
+demo server. The server serves the three browser bundles from that directory
+and leaves npm dependencies unchanged.
+
+Open `/demo/index.html?renderer=auto`
+to try WebGPU with WebGL2 and Canvas fallback. Use `?renderer=webgpu` or
+`?renderer=webgl2` to request one backend. The terminal demo defaults to Canvas.
+The chart owns rendering and device recovery. Trading Controls passes the selected
+mode through to `createChart`.
 
 There is no browser in the test process: `tests/fake-dom.ts` implements the slice
 of DOM the controls touch, and its size is the statement of how narrow that

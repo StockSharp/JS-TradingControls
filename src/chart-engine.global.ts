@@ -28,7 +28,8 @@ export type SeriesOptions = EngineSeriesOptions;
 export type Time = EngineTime;
 
 /// The global `@stocksharp/chart`'s own bundle assigns itself to.
-interface ChartGlobal {
+interface ChartGlobal extends ReturnType<typeof import('./chart-engine.js').drawingEngine>,
+    ReturnType<typeof import('./chart-engine.js').priceSeries> {
     createChart: typeof import('@stocksharp/chart').createChart;
     AreaSeries: typeof import('@stocksharp/chart').AreaSeries;
     LineSeries: typeof import('@stocksharp/chart').LineSeries;
@@ -49,6 +50,17 @@ function engine(): ChartGlobal {
 
 // Read through on every call rather than captured at load: a script tag order that puts this
 // bundle first would otherwise fail permanently instead of only until the engine arrives.
+export function drawingEngine(): ChartGlobal { return engine(); }
+export function priceSeries(): ChartGlobal { return engine(); }
+
+type ChartUiGlobal = ReturnType<typeof import('./chart-engine.js').chartUiEngine>;
+
+export function chartUiEngine(): ChartUiGlobal {
+    const ui = (globalThis as { SSChartUI?: ChartUiGlobal }).SSChartUI;
+    if (!ui) throw new Error('ChartWidget requires @stocksharp/chart/ui. Load sschartui.js before creating the widget.');
+    return ui;
+}
+
 export const createChart: ChartGlobal['createChart'] = (container, options) => engine().createChart(container, options);
 
 export const AreaSeries = new Proxy({} as ChartGlobal['AreaSeries'], {
